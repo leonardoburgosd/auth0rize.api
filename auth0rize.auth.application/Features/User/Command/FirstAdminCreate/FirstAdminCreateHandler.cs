@@ -30,7 +30,6 @@ namespace auth0rize.auth.application.Features.User.Command.FirstAdminCreate
             _configuration = configuration;
             symmetricKey = Environment.GetEnvironmentVariable(_configuration["security:symmetricKey"]!.ToString());
             url = Environment.GetEnvironmentVariable(_configuration["notification:url"]!.ToString());
-
         }
         #endregion 
 
@@ -43,11 +42,11 @@ namespace auth0rize.auth.application.Features.User.Command.FirstAdminCreate
             {
                 { "name", "superadmin" }
             },
-            "security");
+            Schemas.Security);
             if (userTypes.Count() == 0 || userTypes.Count() > 1) throw new ApiException("Tipo de usuario no encontrado.");
 
             //verifico si existen superadmins registrados
-            var users = await _unitOfWork.Repository<domain.User.User>().QueryAsync<domain.User.User>(new Dictionary<string, object> { { "TypeId", 2 } }, "security");
+            var users = await _unitOfWork.Repository<domain.User.User>().QueryAsync<domain.User.User>(new Dictionary<string, object> { { "TypeId", 2 } }, Schemas.Security);
             if (users.Count() > 0) throw new ApiException("Administrador registrado.");
 
             //creo al usuario
@@ -65,13 +64,13 @@ namespace auth0rize.auth.application.Features.User.Command.FirstAdminCreate
 
                 TypeId = userTypes.First().Id,
                 UserRegistration = 0
-            }, "security");
+            }, Schemas.Security);
 
             //creo el dominio
             int idDomain = await _unitOfWork.Repository<domain.Domain.Domain>().InsertAsync(new domain.Domain.Domain()
             {
                 UserRegistration = idUser
-            }, "security");
+            }, Schemas.Security);
 
             //registro el usuario y el dominio
             await _unitOfWork.Repository<UserDomain>().InsertNonIdAsync(new UserDomain()
@@ -80,11 +79,7 @@ namespace auth0rize.auth.application.Features.User.Command.FirstAdminCreate
                 DomainId = idDomain,
                 RoleId = userTypes.First().Id,
                 UserRegistration = idUser
-            }, "security");
-
-            //genero GUID para enviar por correo
-
-            Guid guidCode = Guid.NewGuid();
+            }, Schemas.Security);
 
             //envío el correo
             _ = _taskQueue.QueueBackgroundWorkItemAsync(async cancellationToken =>
@@ -93,6 +88,8 @@ namespace auth0rize.auth.application.Features.User.Command.FirstAdminCreate
                 {
                     var notificationRepository = scope.ServiceProvider.GetRequiredService<IUserNotificationRepository>();
                     var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+                    //genero GUID para enviar por correo
+                    Guid guidCode = Guid.NewGuid();
                     try
                     {
                         _logger.LogInformation($"Enviando correo de registro en segundo plano a: {request.email}");
@@ -109,7 +106,7 @@ namespace auth0rize.auth.application.Features.User.Command.FirstAdminCreate
                                 RegistrationDate = DateTime.Now,
                                 ExpirationDate = DateTime.Now.AddHours(1),
                             },
-                            "security"
+                            Schemas.Security
                         );
                         _logger.LogInformation($"Registro de confirmacion realizado");
                     }
