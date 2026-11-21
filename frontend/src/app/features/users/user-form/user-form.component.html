@@ -1,0 +1,127 @@
+@if (!asModal) {
+  <div class="mb-6 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-teal-100 text-teal-600">
+      <fa-icon [icon]="isEdit() ? faUserPen : faUserPlus" />
+    </span>
+    <div>
+      <h2 class="m-0 text-[22px] font-bold text-slate-900">
+        {{ isEdit() ? 'Editar Usuario' : 'Crear Usuario' }}
+      </h2>
+      <p class="m-0 text-sm text-gray-500">
+        {{ isEdit() ? 'Actualiza los datos del usuario' : 'Agrega un nuevo miembro a la organización' }}
+      </p>
+    </div>
+  </div>
+}
+
+<div [class]="asModal ? '' : 'rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]'">
+  @if (error()) {
+    <div class="mb-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+      <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="email" class="text-sm font-medium text-gray-700">Email</label>
+        <input id="email" type="email" formControlName="email" placeholder="user@example.com" />
+        @if (form.get('email')?.touched && form.get('email')?.errors) {
+          <span class="text-xs text-red-600">Se requiere un email válido</span>
+        }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="userName" class="text-sm font-medium text-gray-700">Usuario</label>
+        <input id="userName" type="text" formControlName="userName" placeholder="username" />
+        @if (form.get('userName')?.touched && form.get('userName')?.errors) {
+          <span class="text-xs text-red-600">El usuario es obligatorio</span>
+        }
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="firstName" class="text-sm font-medium text-gray-700">Nombres</label>
+        <input id="firstName" type="text" formControlName="firstName" placeholder="Juan" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="lastName" class="text-sm font-medium text-gray-700">Apellidos</label>
+        <input id="lastName" type="text" formControlName="lastName" placeholder="Pérez" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="password" class="text-sm font-medium text-gray-700">Contraseña</label>
+        <input id="password" type="password" formControlName="password" placeholder="••••••" />
+        @if (form.get('password')?.touched && form.get('password')?.errors) {
+          <span class="text-xs text-red-600">Mínimo 6 caracteres</span>
+        }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="userTypeId" class="text-sm font-medium text-gray-700">Tipo de Usuario</label>
+        <select id="userTypeId" formControlName="userTypeId">
+          @for (type of userTypes; track type.value) {
+            <option [value]="type.value">{{ type.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-4">
+      <div>
+        <span class="text-sm font-semibold text-gray-700">Aplicaciones permitidas</span>
+        <p class="m-0 mt-1 text-xs text-gray-500">
+          El usuario solo podrá autenticarse en las aplicaciones seleccionadas. Los usuarios estándar nunca
+          pueden entrar al panel administrativo.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2 max-[700px]:grid-cols-1">
+        @for (app of allApplications(); track app.id) {
+          @if (isApplicationVisible(app)) {
+            <label class="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-sm text-gray-700 shadow-[0_0_0_1px_#e5e7eb]">
+              <input
+                type="checkbox"
+                [checked]="selectedApplicationIds().has(app.id)"
+                (change)="toggleApplication(app.id, $any($event.target).checked)"
+              />
+              <span>{{ app.name }}</span>
+            </label>
+          }
+        } @empty {
+          <p class="m-0 text-xs text-gray-400">No hay aplicaciones disponibles.</p>
+        }
+      </div>
+    </div>
+
+    <div class="mt-2 flex justify-end gap-3">
+      @if (asModal) {
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 transition hover:bg-gray-50"
+          (click)="modalClose.emit(false)"
+        >
+          <fa-icon [icon]="faXmark" />
+          Cancelar
+        </button>
+      } @else {
+        <a
+          routerLink="/users"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 no-underline transition hover:bg-gray-50"
+        >
+          <fa-icon [icon]="faXmark" />
+          Cancelar
+        </a>
+      }
+      <button
+        type="submit"
+        class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="saving()"
+      >
+        <fa-icon [icon]="faFloppyDisk" />
+        {{ saving() ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</div>

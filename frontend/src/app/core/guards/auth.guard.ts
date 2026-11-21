@@ -1,0 +1,73 @@
+import { inject } from '@angular/core';
+import { Router, CanActivateFn } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import { AuthService } from '../services/auth.service';
+import { SetupService } from '../services/setup.service';
+
+export const authGuard: CanActivateFn = () => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (authService.isLoggedIn() && authService.isPanelUser()) {
+    return true;
+  }
+
+  if (authService.isLoggedIn() && !authService.isPanelUser()) {
+    authService.discardSession();
+    return router.createUrlTree(['/login'], { queryParams: { reason: 'no-panel' } });
+  }
+
+  return router.createUrlTree(['/login']);
+};
+
+export const loginGuard: CanActivateFn = () => {
+  const setupService = inject(SetupService);
+  const router = inject(Router);
+
+  return setupService.getStatus().pipe(
+    map(res => {
+      const s = res.data;
+      if (s && !s.hasActiveSuperadmin && !s.hasPendingSuperadmin) {
+        return router.createUrlTree(['/setup']);
+      }
+      return true;
+    }),
+    catchError(() => of(true))
+  );
+};
+
+export const noAuthGuard: CanActivateFn = (_route, state) => {
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  if (!authService.isLoggedIn()) {
+    return true;
+  }
+
+  const queryIndex = state.url.indexOf('?');
+  if (queryIndex >= 0) {
+    const params = new URLSearchParams(state.url.slice(queryIndex + 1));
+    if (params.get('client_id') && params.get('redirect_uri')) {
+      return true;
+    }
+  }
+
+  return router.createUrlTree(['/dashboard']);
+};
+
+export const emailSettingsGuard: CanActivateFn = () => {
+  const setupService = inject(SetupService);
+  const authService = inject(AuthService);
+  const router = inject(Router);
+
+  return setupService.getStatus().pipe(
+    map(res => {
+      const s = res.data;
+      if (s && !s.isInitialized) {
+        return true;
+      }
+      return authService.isLoggedIn() ? true : router.createUrlTree(['/login']);
+    }),
+    catchError(() => of(authService.isLoggedIn() ? true : router.createUrlTree(['/login'])))
+  );
+};

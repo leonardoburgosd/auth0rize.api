@@ -1,0 +1,130 @@
+<div class="flex min-h-screen flex-col items-center justify-center bg-slate-900 px-4">
+  @if (!created()) {
+    <div class="w-full max-w-[416px] rounded-[10px] border border-sky-700 bg-blue-50 p-8">
+      <img class="mx-auto mt-4 block h-14 w-14" src="/icon.png" alt="Auth0rize" />
+      <h1 class="mt-6 text-center text-xl text-black">Configuración inicial</h1>
+      <h4 class="mb-8 mt-2 text-center text-sm text-black">
+        Crea la cuenta del superadministrador del sistema
+      </h4>
+
+      @if (!smtpOk()) {
+        <div class="mb-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-700">
+          <fa-icon [icon]="faTriangleExclamation" class="mt-0.5" />
+          <span>
+            Servicio de correo no configurado: los correos de verificación no se enviarán.
+            <a routerLink="/setup/email-settings" class="font-semibold underline">Configurar correo</a>
+          </span>
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+          <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <form (ngSubmit)="onSubmit()" class="flex flex-col gap-3">
+        <input
+          type="text"
+          class="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Nombre"
+          name="firstName"
+          [ngModel]="firstName"
+          (ngModelChange)="firstName = $event; deriveUsername()"
+          [disabled]="loading()"
+        />
+        <input
+          type="text"
+          class="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Apellido"
+          name="lastName"
+          [ngModel]="lastName"
+          (ngModelChange)="lastName = $event; deriveUsername()"
+          [disabled]="loading()"
+        />
+        <input
+          type="email"
+          class="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Correo electrónico"
+          name="email"
+          autocomplete="email"
+          [ngModel]="email"
+          (ngModelChange)="email = $event; refreshErrors()"
+          [disabled]="loading()"
+        />
+        @if (errors().email) {
+          <p class="text-xs text-red-600">{{ errors().email }}</p>
+        }
+        <input
+          type="text"
+          class="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Nombre de usuario"
+          name="username"
+          autocomplete="username"
+          [(ngModel)]="username"
+          [disabled]="loading()"
+        />
+        <input
+          type="password"
+          class="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Contraseña (mín. 10, mayúscula, minúscula y número)"
+          name="password"
+          autocomplete="new-password"
+          [ngModel]="password"
+          (ngModelChange)="password = $event; refreshErrors()"
+          [disabled]="loading()"
+        />
+        @if (errors().password) {
+          <p class="text-xs text-red-600">{{ errors().password }}</p>
+        }
+        <input
+          type="password"
+          class="w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Confirmar contraseña"
+          name="confirmPassword"
+          autocomplete="new-password"
+          [ngModel]="confirmPassword"
+          (ngModelChange)="confirmPassword = $event; refreshErrors()"
+          [disabled]="loading()"
+        />
+        @if (errors().confirm) {
+          <p class="text-xs text-red-600">{{ errors().confirm }}</p>
+        }
+
+        <div class="mt-4 flex items-center justify-between">
+          @if (hasUser()) {
+            <button
+              type="button"
+              class="cursor-pointer border-none bg-transparent p-0 text-sm text-sky-600 hover:underline"
+              (click)="goLogin()"
+            >
+              Volver al login
+            </button>
+          }
+          <button
+            type="submit"
+            class="ml-auto h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:cursor-not-allowed disabled:bg-slate-400"
+            [disabled]="loading() || !smtpOk()"
+          >
+            @if (loading()) {
+              <fa-icon [icon]="faSpinner" class="animate-spin" />
+            } @else {
+              Crear cuenta
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  } @else {
+    <div class="w-full max-w-[416px] rounded-[10px] border border-sky-700 bg-blue-50 p-8 text-center">
+      <span class="mx-auto mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+        <fa-icon [icon]="faCircleCheck" class="text-2xl" />
+      </span>
+      <h1 class="mt-6 text-xl text-black">Cuenta creada</h1>
+      <p class="mx-auto mt-3 max-w-[420px] text-sm leading-relaxed text-gray-600">
+        {{ created()!.message }}
+      </p>
+    </div>
+  }
+</div>

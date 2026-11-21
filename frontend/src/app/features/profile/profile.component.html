@@ -1,0 +1,518 @@
+<div class="mb-6">
+  <h1 class="m-0 mb-1 text-[26px] font-extrabold text-slate-900">Configuración de Perfil</h1>
+  <p class="m-0 text-sm text-gray-500">Administra tu información personal y preferencias de seguridad</p>
+</div>
+
+<div class="grid grid-cols-[300px_1fr] items-start gap-6 max-[900px]:grid-cols-1">
+  <aside class="min-w-0">
+    <div
+      class="rounded-xl border border-[#eef0f3] bg-white px-4 pt-6 pb-5 text-center shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+    >
+      <div class="relative mx-auto mb-3.5 h-24 w-24">
+        @if (avatarUrl(); as av) {
+          <img [src]="av" alt="Avatar" class="block h-24 w-24 rounded-full object-cover" />
+        } @else {
+          <span
+            class="flex h-24 w-24 items-center justify-center rounded-full bg-teal-500 text-[30px] font-bold text-white"
+            >{{ initials() }}</span
+          >
+        }
+        <label
+          class="absolute -bottom-0.5 -right-0.5 flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full border-2 border-white bg-teal-700 text-white transition hover:bg-teal-900"
+          title="Cambiar foto"
+        >
+          <fa-icon [icon]="faCamera" class="text-sm" />
+          <input type="file" class="hidden" accept="image/*" (change)="onAvatarSelected($event)" />
+        </label>
+      </div>
+
+      <div class="text-[17px] font-bold text-slate-900">{{ fullName() }}</div>
+      <div class="mt-0.5 text-[13.5px] text-gray-500">@{{ displayUserName() }}</div>
+      <div class="mt-0.5 break-all text-[13px] text-gray-400">{{ displayEmail() }}</div>
+
+      <span
+        class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-3 py-1 text-xs font-semibold text-teal-700"
+      >
+        <fa-icon [icon]="faShield" />
+        {{ roleLabel() }}
+      </span>
+
+      @if (avatarUrl()) {
+        <div>
+          <button
+            type="button"
+            class="mt-3 inline-flex items-center gap-1.5 bg-transparent p-0 text-[13px] font-medium text-red-600 hover:underline"
+            (click)="removePhoto()"
+          >
+            <fa-icon [icon]="faTrash" />
+            Quitar foto
+          </button>
+        </div>
+      }
+    </div>
+
+    <nav
+      class="mt-4 rounded-xl border border-[#eef0f3] bg-white p-2 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+    >
+      <button
+        type="button"
+        class="flex w-full items-center gap-2.5 rounded-lg border-l-[3px] border-transparent bg-transparent px-3.5 py-3 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+        [class.active]="tab() === 'personal'"
+        [class.!border-teal-500]="tab() === 'personal'"
+        [class.!bg-teal-50]="tab() === 'personal'"
+        [class.!text-teal-600]="tab() === 'personal'"
+        [class.!font-semibold]="tab() === 'personal'"
+        (click)="setTab('personal')"
+      >
+        <fa-icon [icon]="faUser" class="w-4" />
+        Información Personal
+      </button>
+      <button
+        type="button"
+        class="mt-1 flex w-full items-center gap-2.5 rounded-lg border-l-[3px] border-transparent bg-transparent px-3.5 py-3 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+        [class.active]="tab() === 'security'"
+        [class.!border-teal-500]="tab() === 'security'"
+        [class.!bg-teal-50]="tab() === 'security'"
+        [class.!text-teal-600]="tab() === 'security'"
+        [class.!font-semibold]="tab() === 'security'"
+        (click)="setTab('security')"
+      >
+        <fa-icon [icon]="faLock" class="w-4" />
+        Seguridad
+      </button>
+    </nav>
+  </aside>
+
+  <main class="flex min-w-0 flex-col">
+    @if (tab() === 'personal') {
+      <form [formGroup]="profileForm">
+        <section
+          class="rounded-xl border border-[#eef0f3] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+        >
+          <header class="mb-5 flex items-center gap-3.5 border-b border-[#f3f4f6] pb-4.5">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] bg-teal-100 text-teal-600">
+              <fa-icon [icon]="faIdCard" />
+            </span>
+            <div>
+              <h3 class="m-0 text-base font-bold text-slate-900">Datos Personales</h3>
+              <p class="mt-0.5 mb-0 text-[13px] text-gray-500">Tu información de identificación</p>
+            </div>
+          </header>
+
+          <div class="flex flex-col gap-5">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label for="firstName" class="text-[13.5px] font-semibold text-gray-700"
+                >Nombres <em class="ml-0.5 not-italic text-red-600">*</em></label
+              >
+              <input id="firstName" type="text" formControlName="firstName" />
+              @if (profileForm.get('firstName')?.touched && profileForm.get('firstName')?.invalid) {
+                <span class="text-xs text-red-600">Los nombres son obligatorios</span>
+              }
+            </div>
+
+            <div class="grid grid-cols-2 gap-5 max-[900px]:grid-cols-1">
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <label for="lastNamePaterno" class="text-[13.5px] font-semibold text-gray-700"
+                  >Apellido Paterno <em class="ml-0.5 not-italic text-red-600">*</em></label
+                >
+                <input id="lastNamePaterno" type="text" formControlName="lastNamePaterno" />
+                @if (
+                  profileForm.get('lastNamePaterno')?.touched && profileForm.get('lastNamePaterno')?.invalid
+                ) {
+                  <span class="text-xs text-red-600">El apellido paterno es obligatorio</span>
+                }
+              </div>
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <label for="lastNameMaterno" class="text-[13.5px] font-semibold text-gray-700"
+                  >Apellido Materno</label
+                >
+                <input id="lastNameMaterno" type="text" formControlName="lastNameMaterno" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="mt-5 rounded-xl border border-[#eef0f3] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+        >
+          <header class="mb-5 flex items-center gap-3.5 border-b border-[#f3f4f6] pb-4.5">
+            <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] bg-indigo-100 text-indigo-600">
+              <fa-icon [icon]="faEnvelope" />
+            </span>
+            <div>
+              <h3 class="m-0 text-base font-bold text-slate-900">Datos de Cuenta</h3>
+              <p class="mt-0.5 mb-0 text-[13px] text-gray-500">Credenciales y acceso al sistema</p>
+            </div>
+          </header>
+
+          <div class="flex flex-col gap-5">
+            <div class="grid grid-cols-2 gap-5 max-[900px]:grid-cols-1">
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <label for="userName" class="text-[13.5px] font-semibold text-gray-700"
+                  >Nombre de Usuario <em class="ml-0.5 not-italic text-red-600">*</em></label
+                >
+                <input id="userName" type="text" formControlName="userName" />
+                <span class="text-xs text-gray-400">Se genera automáticamente, puedes editarlo</span>
+                @if (profileForm.get('userName')?.touched && profileForm.get('userName')?.invalid) {
+                  <span class="text-xs text-red-600"
+                    >Solo letras, números, puntos, guiones y guiones bajos (mín. 3)</span
+                  >
+                }
+              </div>
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <label for="email" class="text-[13.5px] font-semibold text-gray-700"
+                  >Correo Electrónico <em class="ml-0.5 not-italic text-red-600">*</em></label
+                >
+                <input id="email" type="email" formControlName="email" />
+                @if (profileForm.get('email')?.touched && profileForm.get('email')?.invalid) {
+                  <span class="text-xs text-red-600">Ingresa un correo válido</span>
+                }
+              </div>
+            </div>
+
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label for="userType" class="text-[13.5px] font-semibold text-gray-700"
+                >Tipo de Usuario <em class="ml-0.5 not-italic text-red-600">*</em></label
+              >
+              <div class="relative flex items-center">
+                <fa-icon [icon]="faUser" class="pointer-events-none absolute left-3 z-1 text-sm text-gray-400" />
+                <select id="userType" class="w-full cursor-default appearance-none bg-white pl-9.5 pr-9 disabled:text-gray-800 disabled:opacity-100" disabled>
+                  <option>{{ roleLabel() }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        @if (saveSuccess()) {
+          <div
+            class="mt-5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-100 p-3 text-[13px] text-emerald-800"
+          >
+            <fa-icon [icon]="faCircleCheck" />
+            Los cambios se guardaron correctamente.
+          </div>
+        }
+        @if (saveError()) {
+          <div
+            class="mt-5 rounded-lg border border-red-200 bg-red-100 p-3 text-[13px] text-red-900"
+          >
+            {{ saveError() }}
+          </div>
+        }
+
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 transition hover:bg-gray-50"
+            (click)="cancelEdit()"
+          >
+            <fa-icon [icon]="faXmark" />
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg border-none bg-teal-500 px-4.5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-60"
+            (click)="saveProfile()"
+            [disabled]="saving()"
+          >
+            @if (saving()) {
+              Guardando...
+            } @else {
+              <fa-icon [icon]="faFloppyDisk" />
+              Guardar cambios
+            }
+          </button>
+        </div>
+      </form>
+    } @else {
+      <section
+        class="rounded-xl border border-[#eef0f3] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+      >
+        <header class="mb-5 flex items-center gap-3.5 border-b border-[#f3f4f6] pb-4.5">
+          <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] bg-amber-100 text-amber-600">
+            <fa-icon [icon]="faShield" />
+          </span>
+          <div>
+            <h3 class="m-0 text-base font-bold text-slate-900">Seguridad de la Cuenta</h3>
+            <p class="mt-0.5 mb-0 text-[13px] text-gray-500">
+              Protege tu cuenta con capas adicionales de seguridad
+            </p>
+          </div>
+        </header>
+
+        <div class="flex flex-col gap-5">
+          <div class="flex items-start gap-3.5 rounded-[10px] border border-gray-200 p-4">
+            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-[10px] bg-gray-100 text-gray-500">
+              <fa-icon [icon]="faMobileScreen" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <strong class="block text-sm font-semibold text-gray-900"
+                >Autenticación de Doble Factor (2FA)</strong
+              >
+              <p class="my-1 mb-2 text-[13px] leading-relaxed text-gray-500">
+                Añade una capa extra de seguridad. Cada vez que inicies sesión deberás confirmar tu
+                identidad con un código enviado a tu dispositivo.
+              </p>
+              <span
+                class="inline-flex items-center gap-1.5 text-xs font-semibold"
+                [class.text-emerald-700]="mfaEnabled()"
+                [class.text-gray-500]="!mfaEnabled()"
+              >
+                <i
+                  class="inline-block h-2 w-2 rounded-full"
+                  [class.bg-emerald-500]="mfaEnabled()"
+                  [class.bg-gray-400]="!mfaEnabled()"
+                ></i>
+                {{ mfaEnabled() ? 'Activado' : 'Desactivado' }}
+              </span>
+            </div>
+            <label
+              class="switch mt-1 flex-shrink-0"
+              [title]="mfaLocked() ? 'Bloqueado para superadministradores' : 'Activar o desactivar 2FA'"
+            >
+              <input
+                type="checkbox"
+                [checked]="mfaEnabled() || showQr()"
+                [disabled]="mfaWorking() || mfaLocked()"
+                (change)="onToggleMfa($any($event.target).checked)"
+              />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          @if (mfaLocked()) {
+            <div class="flex items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-4">
+              <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+                <fa-icon [icon]="faLock" />
+              </span>
+              <div>
+                <strong class="block text-[13.5px] text-amber-800"
+                  >2FA protegido para Superadministrador</strong
+                >
+                <p class="mt-0.5 text-[13px] leading-relaxed text-amber-700">
+                  {{ mfaLockMessage() }}
+                </p>
+                <p class="mt-1 text-[12.5px] leading-relaxed text-amber-700">
+                  El cambio de rango se realiza en <strong>Usuarios → Editar</strong> eligiendo
+                  «Administrador». Si eres el propietario del sistema, primero completa la
+                  <strong>Transferencia de Administrador</strong> en el panel inferior de esta
+                  pestaña.
+                </p>
+                <button
+                  type="button"
+                  class="mt-1.5 cursor-pointer bg-transparent p-0 text-[12.5px] font-semibold text-amber-800 underline hover:text-amber-900"
+                  (click)="refreshSecurityStatus()"
+                >
+                  Ya cambié de rango · Actualizar estado
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (showQr()) {
+            <div class="flex flex-col gap-3 rounded-[10px] border border-gray-200 bg-gray-50 p-4">
+              <p class="text-[13px] font-medium text-gray-700">
+                Escanea este código QR con tu app de autenticación:
+              </p>
+              @if (qrData()) {
+                <div class="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-center">
+                  @if (qrImage()) {
+                    <img [src]="qrImage()" alt="Código QR de 2FA" class="mx-auto mb-2 block h-[180px] w-[180px]" />
+                  } @else if (qrData().startsWith('http')) {
+                    <img [src]="qrData()" alt="Código QR de 2FA" class="mx-auto mb-2 block max-w-[160px]" />
+                  }
+                  <code class="block break-all text-[11px] text-gray-500">{{ qrData() }}</code>
+                </div>
+              }
+              <div class="flex flex-wrap items-center gap-2.5">
+                <input
+                  type="text"
+                  class="min-w-[150px] flex-1"
+                  placeholder="Código de 6 dígitos"
+                  maxlength="6"
+                  [value]="mfaCode()"
+                  (input)="mfaCode.set($any($event.target).value)"
+                />
+                <button
+                  type="button"
+                  class="rounded-lg border-none bg-teal-500 px-3.5 py-2.25 text-xs font-semibold text-white hover:bg-teal-600 disabled:opacity-60"
+                  (click)="confirmMfa()"
+                  [disabled]="mfaWorking()"
+                >
+                  {{ mfaWorking() ? 'Confirmando...' : 'Confirmar y activar' }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg border border-gray-300 bg-white px-3.5 py-2.25 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  (click)="cancelQrSetup()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (disableOpen()) {
+            <div class="flex flex-col gap-3 rounded-[10px] border border-gray-200 bg-gray-50 p-4">
+              <p class="text-[13px] font-medium text-gray-700">
+                Para deshabilitar 2FA confirma con tu contraseña y un código:
+              </p>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <input
+                  type="password"
+                  class="min-w-[150px] flex-1"
+                  placeholder="Contraseña actual"
+                  [value]="disablePassword()"
+                  (input)="disablePassword.set($any($event.target).value)"
+                />
+                <input
+                  type="text"
+                  class="min-w-[150px] flex-1"
+                  placeholder="Código de 6 dígitos"
+                  maxlength="6"
+                  [value]="disableCode()"
+                  (input)="disableCode.set($any($event.target).value)"
+                />
+                <button
+                  type="button"
+                  class="rounded-lg border border-red-200 bg-red-100 px-3.5 py-2.25 text-xs font-semibold text-red-900 hover:bg-red-200 disabled:opacity-60"
+                  (click)="confirmDisable()"
+                  [disabled]="mfaWorking()"
+                >
+                  {{ mfaWorking() ? 'Procesando...' : 'Deshabilitar' }}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-lg border border-gray-300 bg-white px-3.5 py-2.25 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  (click)="cancelDisable()"
+                >
+                  Cancelar
+                </button>
+              </div>
+              @if (disableError()) {
+                <span class="text-xs text-red-600">{{ disableError() }}</span>
+              }
+            </div>
+          }
+
+          @if (mfaMessage()) {
+            <div
+              class="rounded-lg p-3 text-[13px]"
+              [class]="mfaError() ? 'bg-red-100 text-red-900 border border-red-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'"
+            >
+              {{ mfaMessage() }}
+            </div>
+          }
+
+          @if (!mfaEnabled()) {
+            <div class="flex items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-4">
+              <fa-icon [icon]="faTriangleExclamation" class="mt-0.5 flex-shrink-0 text-lg text-amber-600" />
+              <div>
+                <strong class="block text-[13.5px] text-amber-800">Tu cuenta no tiene 2FA activado</strong>
+                <p class="mt-0.5 text-[13px] text-amber-700">
+                  Te recomendamos habilitar el doble factor de autenticación para mayor seguridad.
+                </p>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section
+        class="mt-5 rounded-xl border border-[#eef0f3] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+      >
+        <header class="mb-5 flex items-center gap-3.5 border-b border-[#f3f4f6] pb-4.5">
+          <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] bg-indigo-100 text-indigo-600">
+            <fa-icon [icon]="faKey" />
+          </span>
+          <div>
+            <h3 class="m-0 text-base font-bold text-slate-900">Cambiar Contraseña</h3>
+            <p class="mt-0.5 mb-0 text-[13px] text-gray-500">Actualiza tu contraseña de acceso</p>
+          </div>
+        </header>
+
+        <form class="flex flex-col gap-5" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+          @if (passwordMessage()) {
+            <div
+              class="rounded-lg p-3 text-[13px]"
+              [class]="passwordError() ? 'bg-red-100 text-red-900 border border-red-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200'"
+            >
+              {{ passwordMessage() }}
+            </div>
+          }
+
+          <div class="grid grid-cols-2 gap-5 max-[900px]:grid-cols-1">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label for="currentPassword" class="text-[13.5px] font-semibold text-gray-700"
+                >Contraseña Actual <em class="ml-0.5 not-italic text-red-600">*</em></label
+              >
+              <input id="currentPassword" type="password" formControlName="currentPassword" placeholder="••••••••" />
+            </div>
+            <div></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-5 max-[900px]:grid-cols-1">
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label for="newPassword" class="text-[13.5px] font-semibold text-gray-700"
+                >Nueva Contraseña <em class="ml-0.5 not-italic text-red-600">*</em></label
+              >
+              <input id="newPassword" type="password" formControlName="newPassword" placeholder="••••••••" />
+              <span class="text-xs text-gray-400"
+                >Mínimo 8 caracteres con mayúscula, minúscula y número</span
+              >
+              @if (passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.invalid) {
+                <span class="text-xs text-red-600">La contraseña debe tener al menos 8 caracteres</span>
+              }
+            </div>
+            <div class="flex min-w-0 flex-col gap-1.5">
+              <label for="confirmPassword" class="text-[13.5px] font-semibold text-gray-700"
+                >Confirmar Nueva Contraseña <em class="ml-0.5 not-italic text-red-600">*</em></label
+              >
+              <input
+                id="confirmPassword"
+                type="password"
+                formControlName="confirmPassword"
+                placeholder="••••••••"
+              />
+            </div>
+          </div>
+
+          <div class="mt-1 flex justify-end gap-3">
+            <button
+              type="submit"
+              class="inline-flex items-center gap-2 rounded-lg border-none bg-teal-500 px-4.5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:opacity-60"
+              [disabled]="changingPassword()"
+            >
+              @if (changingPassword()) {
+                Guardando...
+              } @else {
+                <fa-icon [icon]="faFloppyDisk" />
+                Guardar contraseña
+              }
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section
+        class="mt-5 rounded-xl border border-[#eef0f3] bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+      >
+        <header class="mb-5 flex items-center gap-3.5 border-b border-[#f3f4f6] pb-4.5">
+          <span
+            class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] bg-teal-100 text-teal-600"
+          >
+            <fa-icon [icon]="faRightLeft" />
+          </span>
+          <div>
+            <h3 class="m-0 text-base font-bold text-slate-900">Transferencia de Administrador</h3>
+            <p class="mt-0.5 mb-0 text-[13px] text-gray-500">
+              Transfiere el ownership del sistema a otro administrador
+            </p>
+          </div>
+        </header>
+
+        <app-admin-transfer [embedded]="true" [canInitiate]="!!profileUser()?.isSystemOwner" />
+      </section>
+    }
+  </main>
+</div>

@@ -1,0 +1,64 @@
+/* SSO editor chrome uses Tailwind; keep structural editor styles. */
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+/* Modo expandido: el editor ocupa todo el ancho disponible y crece hacia abajo. */
+.editor-grid-expanded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.editor-resizable {
+  scroll-margin-top: 16px;
+}
+
+.editor-code-fill {
+  height: max(480px, calc(100vh - 220px));
+}
+
+.editor-code-fill app-code-editor,
+.editor-code-sized app-code-editor {
+  display: block;
+  height: 100%;
+}
+
+.editor-resize-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  background: #f8fafc;
+  border-top: 1px solid #e5e7eb;
+}
+
+.editor-resize-handle:hover,
+.editor-resize-handle:active {
+  background: #f1f5f9;
+}
+
+.editor-resize-grip {
+  width: 56px;
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background-color 120ms ease, width 120ms ease;
+}
+
+.editor-resize-handle:hover .editor-resize-grip,
+.editor-resize-handle:active .editor-resize-grip {
+  width: 72px;
+  background: #0d9488;
+}
+
+@media (max-width: 1100px) {
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+}

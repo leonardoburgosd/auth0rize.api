@@ -1,0 +1,189 @@
+<div class="flex min-h-screen flex-col items-center justify-center bg-slate-900">
+  @if (step() === 1) {
+    <div class="w-[462px] rounded-[10px] border border-sky-700 bg-blue-50 pb-16">
+      <img class="mx-auto mt-16 block h-14 w-14" src="/icon.png" alt="Auth0rize" />
+      <h1 class="mt-6 text-center text-xl text-black">Inicia sesión</h1>
+      <h4 class="mb-6 mt-3 text-center text-sm text-black">Si eres miembro ingresa tus datos</h4>
+
+      @if (oauth) {
+        <div class="mx-10 mb-4 flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-700">
+          <fa-icon [icon]="faShieldHalved" class="mt-0.5" />
+          <span>Inicia sesión para continuar a <strong>{{ oauthHost }}</strong>.</span>
+        </div>
+      }
+
+      @if (errorMessage()) {
+        <div class="mx-10 mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+          <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+      @if (successMessage()) {
+        <div class="mx-10 mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+          <fa-icon [icon]="faCircleCheck" class="mt-0.5" />
+          <span>{{ successMessage() }}</span>
+        </div>
+      }
+
+      <form (ngSubmit)="onIdentify()" class="pl-10 pr-10 text-right">
+        <input
+          type="text"
+          class="m-0 w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none"
+          placeholder="Nombre de usuario o correo"
+          name="email"
+          autocomplete="username"
+          [(ngModel)]="email"
+          [disabled]="loading()"
+        />
+        <div class="w-full pb-5 pl-1 pt-2 text-left">
+          <a
+            href="#"
+            class="text-sm text-sky-600"
+            (click)="onForgotUsername(); $event.preventDefault()"
+          >
+            ¿Has olvidado tu nombre de usuario?
+          </a>
+        </div>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-5">
+          <a
+            href="#"
+            class="flex h-10 items-center rounded px-7 text-sm font-semibold text-black no-underline hover:bg-blue-100 hover:no-underline"
+            (click)="$event.preventDefault()"
+          >
+            Registrarme
+          </a>
+          <button
+            type="submit"
+            class="h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600"
+            [disabled]="loading()"
+          >
+            @if (loading()) {
+              <fa-icon [icon]="faSpinner" class="animate-spin" />
+            } @else {
+              Siguiente
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  } @else if (step() === 2) {
+    <div class="h-auto w-[462px] rounded-[10px] border border-sky-700 bg-blue-50">
+      <img class="mx-auto mt-16 block h-14 w-14" src="/icon.png" alt="Auth0rize" />
+      <h1 class="mt-6 text-center text-xl text-black">Te damos la bienvenida</h1>
+
+      <div class="m-2 flex items-center justify-center">
+        <div class="flex w-auto items-center justify-center rounded-md bg-slate-200 px-2 py-2">
+          <fa-icon [icon]="faUser" class="pr-3" />
+          <span class="text-sm text-neutral-700">{{ email }}</span>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="mx-10 mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+          <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+      @if (successMessage()) {
+        <div class="mx-10 mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+          <fa-icon [icon]="faCircleCheck" class="mt-0.5" />
+          <span>{{ successMessage() }}</span>
+        </div>
+      }
+
+      <div class="pb-11 pl-10 pr-10 text-right">
+        <form (ngSubmit)="onSubmit()">
+          <input
+            type="password"
+            class="mb-2 mt-2 w-full rounded-md border border-neutral-200 bg-white px-4 py-2 ring-1 outline-none focus:border-slate-900"
+            placeholder="Ingrese su contraseña"
+            name="password"
+            autocomplete="current-password"
+            [(ngModel)]="password"
+            [disabled]="loading()"
+          />
+          <div class="w-full pb-5 pl-1 pt-2 text-left">
+            <a
+              href="#"
+              class="text-sm text-sky-600"
+              (click)="onForgotPassword(); $event.preventDefault()"
+            >
+              ¿Has olvidado tu contraseña?
+            </a>
+          </div>
+          <button
+            type="submit"
+            class="ml-auto mt-4 h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600"
+            [disabled]="loading()"
+          >
+            @if (loading()) {
+              <fa-icon [icon]="faSpinner" class="animate-spin" />
+            } @else {
+              Siguiente
+            }
+          </button>
+        </form>
+      </div>
+    </div>
+  } @else {
+    <div class="h-auto w-[462px] rounded-[10px] border border-sky-700 bg-blue-50">
+      <img class="mx-auto mt-16 block h-14 w-14" src="/icon.png" alt="Auth0rize" />
+      <h1 class="mt-6 text-center text-xl text-black">Verificación en dos pasos</h1>
+
+      <div class="m-2 flex items-center justify-center">
+        <div class="flex w-auto items-center justify-center rounded-md bg-slate-200 px-2 py-2">
+          <fa-icon [icon]="faUser" class="pr-3" />
+          <span class="text-sm text-neutral-700">{{ email }}</span>
+        </div>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="mx-10 mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+          <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <div class="pb-11 pl-10 pr-10 text-right">
+        <form (ngSubmit)="onSubmitMfa()">
+          <input
+            type="text"
+            class="mb-2 mt-2 w-full rounded-md border border-neutral-200 bg-white px-4 py-2 text-center text-lg tracking-[0.4em] ring-1 outline-none focus:border-slate-900"
+            placeholder="000000"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            name="mfaCode"
+            [(ngModel)]="mfaCode"
+            [disabled]="loading()"
+          />
+          <div class="w-full pb-5 pl-1 pt-2 text-left">
+            <p class="m-0 text-sm text-neutral-600">
+              Abre tu app de autenticación y escribe el código de 6 dígitos.
+            </p>
+          </div>
+          <div class="flex items-center justify-between">
+            <button
+              type="button"
+              class="cursor-pointer border-none bg-transparent p-0 text-sm text-sky-600 hover:underline"
+              (click)="goBackMfa()"
+            >
+              Volver
+            </button>
+            <button
+              type="submit"
+              class="h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600"
+              [disabled]="loading()"
+            >
+              @if (loading()) {
+                <fa-icon [icon]="faSpinner" class="animate-spin" />
+              } @else {
+                Verificar
+              }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>
