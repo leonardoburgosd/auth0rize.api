@@ -1,0 +1,6 @@
+/* Layout shell uses Tailwind utilities; only responsive helpers remain. */
+@media (max-width: 768px) {
+  :host ::ng-deep aside {
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+  }
+}

@@ -1,0 +1,252 @@
+<div class="mb-6 flex items-center justify-between">
+  <h2 class="m-0 text-[22px] font-bold text-slate-900">Detalles del Usuario</h2>
+  <a
+    routerLink="/users"
+    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-[13px] font-medium text-gray-700 no-underline transition hover:bg-gray-50"
+  >
+    <fa-icon [icon]="faArrowLeft" />
+    Volver a Usuarios
+  </a>
+</div>
+
+@if (user(); as u) {
+  <div
+    class="mb-5 rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]"
+  >
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-5">
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Nombre</span>
+        <span class="text-[15px] font-medium text-slate-900">{{ u.firstName }} {{ u.lastName }}</span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Email</span>
+        <span class="text-[15px] font-medium text-slate-900">{{ u.email }}</span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Usuario</span>
+        <span class="text-[15px] font-medium text-slate-900">{{ u.userName }}</span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Tipo</span>
+        <span class="text-[15px] font-medium text-slate-900">{{ u.userTypeName }}</span>
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Estado</span>
+        <span
+          class="inline-block w-fit rounded-xl px-2.5 py-0.5 text-xs font-semibold"
+          [class]="u.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'"
+          >{{ u.isActive ? 'Activo' : 'Inactivo' }}</span
+        >
+      </div>
+    </div>
+  </div>
+
+  <div class="overflow-hidden rounded-[10px] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+    <div class="flex border-b border-gray-200">
+      <button
+        type="button"
+        class="border-b-2 border-transparent bg-transparent px-6 py-3.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
+        [class.active]="activeTab() === 'domains'"
+        [class.!border-[#6c63ff]]="activeTab() === 'domains'"
+        [class.!text-[#6c63ff]]="activeTab() === 'domains'"
+        (click)="setTab('domains')"
+      >
+        <fa-icon [icon]="faGlobe" class="mr-2" />
+        Dominios ({{ assignedDomains().length }})
+      </button>
+      <button
+        type="button"
+        class="border-b-2 border-transparent bg-transparent px-6 py-3.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
+        [class.active]="activeTab() === 'companies'"
+        [class.!border-[#6c63ff]]="activeTab() === 'companies'"
+        [class.!text-[#6c63ff]]="activeTab() === 'companies'"
+        (click)="setTab('companies')"
+      >
+        <fa-icon [icon]="faBuilding" class="mr-2" />
+        Negocios ({{ assignedCompanies().length }})
+      </button>
+      <button
+        type="button"
+        class="border-b-2 border-transparent bg-transparent px-6 py-3.5 text-sm font-medium text-gray-500 transition hover:text-gray-700"
+        [class.active]="activeTab() === 'applications'"
+        [class.!border-[#6c63ff]]="activeTab() === 'applications'"
+        [class.!text-[#6c63ff]]="activeTab() === 'applications'"
+        (click)="setTab('applications')"
+      >
+        <fa-icon [icon]="faMobileScreen" class="mr-2" />
+        Aplicaciones ({{ assignedApplications().length }})
+      </button>
+    </div>
+
+    <div class="p-5">
+      @if (activeTab() === 'domains') {
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="m-0 text-base font-semibold text-slate-900">Dominios Asignados</h3>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+            (click)="showAssign.set(!showAssign())"
+          >
+            <fa-icon [icon]="showAssign() ? faXmark : faPlus" />
+            {{ showAssign() ? 'Cancelar' : 'Asignar Dominio' }}
+          </button>
+        </div>
+        @if (showAssign()) {
+          <div class="mb-4 flex gap-2.5 rounded-md bg-gray-50 p-3">
+            <select #domainSelect class="flex-1">
+              <option value="">Seleccionar dominio...</option>
+              @for (d of allDomains(); track d.id) {
+                <option [value]="d.id">{{ d.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+              (click)="assignDomain(domainSelect.value)"
+            >
+              Asignar
+            </button>
+          </div>
+        }
+        <div class="flex flex-col gap-2">
+          @for (d of assignedDomains(); track d.domainId || d.id) {
+            <div
+              class="flex items-center justify-between rounded-md bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700"
+            >
+              <span>{{ d.domainName || d.name || d.code }}</span>
+              <button
+                type="button"
+                class="rounded bg-transparent px-1.5 py-0.5 text-base text-red-600 hover:bg-red-100"
+                (click)="removeDomain(d.domainId || d.id)"
+              >
+                <fa-icon [icon]="faXmark" />
+              </button>
+            </div>
+          } @empty {
+            <p class="p-6 text-center text-sm text-gray-400">Sin dominios asignados</p>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'companies') {
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="m-0 text-base font-semibold text-slate-900">Negocios Asignados</h3>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+            (click)="showAssign.set(!showAssign())"
+          >
+            <fa-icon [icon]="showAssign() ? faXmark : faPlus" />
+            {{ showAssign() ? 'Cancelar' : 'Asignar Negocio' }}
+          </button>
+        </div>
+        @if (showAssign()) {
+          <div class="mb-4 flex gap-2.5 rounded-md bg-gray-50 p-3">
+            <select #companySelect class="flex-1">
+              <option value="">Seleccionar negocio...</option>
+              @for (c of allCompanies(); track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+              (click)="assignCompany(companySelect.value)"
+            >
+              Asignar
+            </button>
+          </div>
+        }
+        <div class="flex flex-col gap-2">
+          @for (c of assignedCompanies(); track c.companyId || c.id) {
+            <div
+              class="flex items-center justify-between rounded-md bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700"
+            >
+              <span>{{ c.companyName || c.name || c.code }}</span>
+              <button
+                type="button"
+                class="rounded bg-transparent px-1.5 py-0.5 text-base text-red-600 hover:bg-red-100"
+                (click)="removeCompany(c.companyId || c.id)"
+              >
+                <fa-icon [icon]="faXmark" />
+              </button>
+            </div>
+          } @empty {
+            <p class="p-6 text-center text-sm text-gray-400">Sin negocios asignados</p>
+          }
+        </div>
+      }
+
+      @if (activeTab() === 'applications') {
+        <div class="mb-4 flex items-center justify-between">
+          <h3 class="m-0 text-base font-semibold text-slate-900">Aplicaciones Asignadas</h3>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+            (click)="showAssign.set(!showAssign())"
+          >
+            <fa-icon [icon]="showAssign() ? faXmark : faPlus" />
+            {{ showAssign() ? 'Cancelar' : 'Asignar Aplicación' }}
+          </button>
+        </div>
+        @if (showAssign()) {
+          <div class="mb-4 flex flex-wrap items-center gap-2.5 rounded-md bg-gray-50 p-3">
+            <select #appSelect class="min-w-[220px] flex-1">
+              <option value="">Seleccionar aplicación...</option>
+              @for (a of allApplications(); track a.id) {
+                <option [value]="a.id">{{ a.name }}</option>
+              }
+            </select>
+            @if (isSuperAdmin && u.userTypeCode !== 'USER') {
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700">
+                <input
+                  type="checkbox"
+                  [checked]="assignAsAdmin()"
+                  (change)="assignAsAdmin.set($any($event.target).checked)"
+                />
+                Administrador de esta aplicación
+              </label>
+            }
+            <button
+              type="button"
+              class="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
+              (click)="assignApplication(appSelect.value, assignAsAdmin())"
+            >
+              Asignar
+            </button>
+          </div>
+        }
+        <div class="flex flex-col gap-2">
+          @for (a of assignedApplications(); track a.applicationId || a.id) {
+            <div
+              class="flex items-center justify-between rounded-md bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700"
+            >
+              <span class="flex items-center gap-2">
+                {{ a.applicationName || a.name || a.code }}
+                @if (a.isAdmin) {
+                  <span class="rounded-md bg-teal-100 px-2 py-0.5 text-[11px] font-semibold text-teal-700">
+                    Administrador
+                  </span>
+                }
+                @if (a.isActive === false) {
+                  <span class="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
+                    Inactiva
+                  </span>
+                }
+              </span>
+              <button
+                type="button"
+                class="rounded bg-transparent px-1.5 py-0.5 text-base text-red-600 hover:bg-red-100"
+                (click)="removeApplication(a.applicationId || a.id)"
+              >
+                <fa-icon [icon]="faXmark" />
+              </button>
+            </div>
+          } @empty {
+            <p class="p-6 text-center text-sm text-gray-400">Sin aplicaciones asignadas</p>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

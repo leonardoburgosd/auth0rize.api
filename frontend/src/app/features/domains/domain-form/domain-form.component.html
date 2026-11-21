@@ -1,0 +1,120 @@
+@if (!asModal) {
+  <div class="mb-6 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-blue-100 text-blue-600">
+      <fa-icon [icon]="faGlobe" />
+    </span>
+    <div>
+      <h2 class="m-0 text-[22px] font-bold text-slate-900">
+        {{ isEdit() ? 'Editar Dominio' : 'Crear Dominio' }}
+      </h2>
+      <p class="m-0 text-sm text-gray-500">Define los datos del dominio</p>
+    </div>
+  </div>
+}
+
+<div [class]="asModal ? '' : 'rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]'">
+  @if (error()) {
+    <div class="mb-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+      <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="name" class="text-sm font-medium text-gray-700">Nombre</label>
+        <input id="name" type="text" formControlName="name" placeholder="Nombre del dominio" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="code" class="text-sm font-medium text-gray-700">Código</label>
+        <input id="code" type="text" formControlName="code" placeholder="DOMAIN_CODE" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="emailDomain" class="text-sm font-medium text-gray-700">Dominio Email</label>
+        <input id="emailDomain" type="text" formControlName="emailDomain" placeholder="example.com" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="description" class="text-sm font-medium text-gray-700">Descripción</label>
+        <input id="description" type="text" formControlName="description" placeholder="Descripción opcional" />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label class="text-sm font-medium text-gray-700">Logo del dominio</label>
+      <div class="flex flex-wrap items-center gap-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4">
+        <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white">
+          @if (logoPreview()) {
+            <img [src]="logoPreview()" alt="Logo del dominio" class="max-h-14 max-w-14 object-contain" />
+          } @else {
+            <fa-icon [icon]="faImage" class="text-xl text-gray-300" />
+          }
+        </div>
+        <div class="min-w-[200px] flex-1">
+          <p class="m-0 text-sm font-medium text-slate-800">
+            {{ logoFileName() || (logoPreview() ? 'Logo cargado' : 'Sin logo') }}
+          </p>
+          <p class="m-0 text-xs leading-5 text-gray-500">
+            Se mostrará en todas las plantillas SSO del dominio. PNG, JPG, WEBP, GIF o SVG · máx. 512 KB.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label
+            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] font-semibold text-gray-700 transition hover:bg-gray-50"
+          >
+            <fa-icon [icon]="faUpload" />
+            {{ logoPreview() ? 'Cambiar logo' : 'Subir logo' }}
+            <input
+              type="file"
+              class="hidden"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+              (change)="onLogoSelected($event)"
+            />
+          </label>
+          @if (logoPreview()) {
+            <button
+              type="button"
+              class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] font-semibold text-red-800 transition hover:bg-red-100"
+              (click)="removeLogo()"
+            >
+              <fa-icon [icon]="faTrash" />
+              Quitar
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-2 flex justify-end gap-3">
+      @if (asModal) {
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 transition hover:bg-gray-50"
+          (click)="modalClose.emit(false)"
+        >
+          <fa-icon [icon]="faXmark" />
+          Cancelar
+        </button>
+      } @else {
+        <a
+          routerLink="/domains"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 no-underline transition hover:bg-gray-50"
+        >
+          <fa-icon [icon]="faXmark" />
+          Cancelar
+        </a>
+      }
+      <button
+        type="submit"
+        class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="saving()"
+      >
+        <fa-icon [icon]="faFloppyDisk" />
+        {{ saving() ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</div>

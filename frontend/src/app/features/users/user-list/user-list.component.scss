@@ -1,0 +1,41 @@
+/* Table markup styles; page chrome uses Tailwind in template. */
+
+.users-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  td {
+    padding: 12px 16px;
+    font-size: 14px;
+    color: #374151;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  tr:hover td {
+    background: #f9fafb;
+  }
+}
+
+.col-check {
+  width: 40px;
+  text-align: center;
+
+  input {
+    width: 15px;
+    height: 15px;
+    accent-color: #14b8a6;
+    cursor: pointer;
+  }
+}

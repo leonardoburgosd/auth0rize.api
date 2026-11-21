@@ -1,217 +1,382 @@
-# Auth0rize API
-Proyecto backend para autenticación y administración de usuarios, como también para asignación de roles, creación de menús por rol.
+# Auth0rize.Sso - Identity Provider / SSO API
 
-## Version 1 (desplegado)
-- https://auth.api.leonardoburgosd.site/swagger/index.html (deshabilitado temporalmente)
+## Overview
 
-## Tecnologías utilizadas
-- :white_check_mark: .NET Core 7.0
-- :white_check_mark: Notificaciones por correo Gmail - limite 500 por día
-- :white_check_mark: Render.com (despliegue para pruebas - deshabilitado temporalmente)
+Auth0rize.Sso is a centralized Single Sign-On (SSO) and identity provider system built with .NET 8. It provides authentication, authorization, user management, and OAuth 2.0 / OpenID Connect capabilities. The API is designed to be deployed independently and integrated with any frontend application (Angular, React, Ionic, etc.).
 
-## Funcionalidades
-|Funcionalidad                       | % de desarrollo | Desplegado        |
-|------------------------------------|:---------------:|:-----------------:|
-|Autenticación                       |80%              |:white_check_mark: |
-|Registro de usuario                 |80%              |:white_check_mark: |
-|Administración de usuarios          |0%               |:x:                |
-|Administración de aplicativos       |0%               |:x:                |
-|Administración de menús             |0%               |:x:                |
-|Administración de tipos de usuarios |0%               |:x:                |
+## Architecture
 
-## Proyectos relacionados
+The solution follows Clean Architecture with clear separation of concerns:
 
-| Funcionalidad           | Acceso                                                    |  
-| ----------------------- | --------------------------------------------------------- |
-| Frontend administrator  | https://github.com/leonardoburgosd/auth0rize-dashboard    | 
-| SSO Frontend            | https://github.com/leonardoburgosd/authenticator.frontend |
+```
+src/
+  Auth0rize.Sso.Api/            # Presentation layer
+    Controllers/            # API endpoints
+    Middleware/              # Request pipeline components
+    Filters/                # Action/result filters
+    Configuration/          # Service registration, JWT, CORS setup
+  Auth0rize.Sso.Application/     # Business logic layer
+    Commands/               # Write operations (CQRS)
+    Queries/                # Read operations (CQRS)
+    DTOs/                   # Request/Response models
+    Validators/             # FluentValidation validators
+    Services/               # Application service implementations
+    Interfaces/             # Service contracts
+    Mapping/                # Object mapping profiles
+  Auth0rize.Sso.Domain/          # Domain layer
+    Entities/               # Domain entities
+    Enums/                  # Enumeration types
+    ValueObjects/           # Value objects (PaginationParams, etc.)
+    Exceptions/             # Domain exceptions
+    Rules/                  # Business rules
+  Auth0rize.Sso.Infrastructure/  # Infrastructure layer
+    Data/                   # Dapper repositories, SQL queries
+    Auth/                   # JWT token generation, authentication
+    MFA/                    # TOTP multi-factor authentication
+    Cryptography/           # AES-256 encryption, BCrypt
+    Email/                  # Email sending (MailKit)
+    OIDC/                   # OpenID Connect implementation
+    Audit/                  # Audit event logging
+    Security/               # Security utilities
+```
 
+## Tech Stack
 
-## Definición de terminos
-- Application : sirve para poder registrar los applicativos en donde se implementara la autenticación
+| Category | Technology |
+|----------|------------|
+| Runtime | .NET 8 |
+| Framework | ASP.NET Core Web API |
+| Language | C# |
+| Database | PostgreSQL 14+ |
+| ORM | Dapper (NO Entity Framework) |
+| DB Driver | Npgsql |
+| Authentication | JWT (HMAC-SHA256) |
+| Authorization | OAuth 2.0 / OpenID Connect |
+| PKCE | S256 / plain |
+| MFA | TOTP (OtpNet) |
+| Password Hashing | BCrypt (BCrypt.Net-Next) |
+| Secrets Encryption | AES-256 |
+| Validation | FluentValidation |
+| Logging | Serilog (Console + File) |
+| API Docs | Swagger / OpenAPI (Swashbuckle) |
+| Email | MailKit |
+| Rate Limiting | AspNetCoreRateLimit |
+| Health Checks | AspNetCore.HealthChecks.Npgsql |
+| QR Codes | QRCoder |
 
-- ApplicationDomain: relaciona directamente un application con un dominio.
+## Prerequisites
 
-- Domain : sirve para identificar a que grupo pertenece un usuario, el administrador es el creador del dominio y los usuarios que cree se relacionaran con dicho dominio. No se puede autenticar un usuario perteneciente a un dominio en otro
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [PostgreSQL 14+](https://www.postgresql.org/download/)
+- SMTP server for email delivery (e.g., Gmail, SendGrid, Mailgun)
 
-# Documentación de esquema de base de datos
-## Schema: security
-1. UserType : Registra los roles de usuario en el sistema (superadmin, admin, user).
+## Database Setup
 
-| Columna            | Tipo           | Restricciones                              | Descripción                                 |
-| ------------------ | -------------- | ------------------------------------------ | ------------------------------------------- |
-| `Id`               | `SERIAL`       | `PRIMARY KEY`                              | Identificador único de rol.                 |
-| `Name`             | `VARCHAR(150)` | `NOT NULL, UNIQUE`                         | Nombre del rol.                             |
-| `RegistrationDate` | `TIMESTAMP`    | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`      | Fecha de creación del rol.                  |
-| `UserRegistration` | `INT`          |                                            | Usuario que creó el rol.                    |
-| `DateUpdate`       | `TIMESTAMP`    |                                            | Fecha de última modificación.               |
-| `UserUpdate`       | `INT`          | `REFERENCES security."User"(Id)`           | Usuario que realizó la última modificación. |
-| `DateDeleted`      | `TIMESTAMP`    |                                            | Fecha de marcado como eliminado.            |
-| `UserDeleted`      | `INT`          | `REFERENCES security."User"(Id)`           | Usuario que marcó como eliminado.           |
-| `IsDeleted`        | `BOOLEAN`      | `NOT NULL, DEFAULT FALSE`                  | Flag de borrado lógico.                     |
+1. Create the PostgreSQL database:
 
-`
-Mejora pendiente: índice en Name (ya es UNIQUE) y considerar índices adicionales si se filtra por IsDeleted.
-`
+```sql
+CREATE DATABASE cens_sso;
+```
 
-2. Domain: Define los dominios de autenticación (multi‑tenant).
+2. Run the schema and seed script:
 
-| Columna            | Tipo        | Restricciones                                 | Descripción                        |
-| ------------------ | ----------- | --------------------------------------------- | ---------------------------------- |
-| `Id`               | `SERIAL`    | `PRIMARY KEY`                                 | Identificador interno.             |
-| `Code`             | `UUID`      | `NOT NULL, DEFAULT gen_random_uuid(), UNIQUE` | Identificador público del dominio. |
-| `RegistrationDate` | `TIMESTAMP` | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`         | Fecha de creación del dominio.     |
-| `UserRegistration` | `INT`       | `NOT NULL, REFERENCES security."User"(Id)`    | Usuario que creó el dominio.       |
-| `DateUpdate`       | `TIMESTAMP` |                                               | Fecha de última modificación.      |
-| `UserUpdate`       | `INT`       | `REFERENCES security."User"(Id)`              | Usuario que modificó el dominio.   |
-| `DateDeleted`      | `TIMESTAMP` |                                               | Fecha de marcado como eliminado.   |
-| `UserDeleted`      | `INT`       | `REFERENCES security."User"(Id)`              | Usuario que marcó como eliminado.  |
-| `IsDeleted`        | `BOOLEAN`   | `NOT NULL, DEFAULT FALSE`                     | Flag de borrado lógico.            |
+```bash
+psql -U postgres -d cens_sso -f db.sql
+```
 
-`
-Mejora pendiente: índice en (Code) para lookup rápido por UUID.
-`
+3. Run stored procedures (if applicable):
 
-3. "User": Almacena las cuentas de usuario.
+```bash
+psql -U postgres -d cens_sso -f sql/stored_procedures.sql
+```
 
-| Columna                  | Tipo           | Restricciones                                | Descripción                        |
-| -------------------------| -------------- | -------------------------------------------- | ---------------------------------- |
-| `Id`                     | `SERIAL`       | `PRIMARY KEY`                                | Identificador del usuario.         |
-| `FirstName`              | `VARCHAR(150)` | `NOT NULL`                                   | Nombre propio.                     |
-| `LastName`               | `VARCHAR(150)` | `NOT NULL`                                   | Apellido paterno.                  |
-| `MotherLastName`         | `VARCHAR(150)` | `NOT NULL`                                   | Apellido materno.                  |
-| `UserName`               | `VARCHAR(30)`  | `NOT NULL, UNIQUE`                           | Nombre de usuario.                 |
-| `Email`                  | `VARCHAR(150)` | `NOT NULL, UNIQUE`                           | Correo electrónico.                |
-| `PasswordHash`           | `BYTEA`        | `NOT NULL`                                   | Hash de la contraseña.             |
-| `PasswordSalt`           | `BYTEA`        | `NOT NULL`                                   | Salt utilizado para el hash.       |
-| `Avatar`                 | `VARCHAR(100)` |                                              | Ruta o URL al avatar del usuario.  |
-| `TypeId`                 | `INT`          | `NOT NULL, REFERENCES security.UserType(Id)` | Rol global del usuario.            |
-| `IsDoubleFactorActive`   | `BOOLEAN`      | `NOT NULL, DEFAULT FALSE`                    | Si tiene 2FA habilitado.           |
-| `DoubleFactorActiveCode` | `VARCHAR(20)`  |                                              | Secreto TOTP                       |
-| `IsConfirmed`            | `BOOLEAN`      | `NOT NULL, DEFAULT FALSE`                    | Si confirmó su cuenta (email/2FA). |
-| `RegistrationDate`       | `TIMESTAMP`    | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`        | Fecha de creación de la cuenta.    |
-| `UserRegistration`       | `INT`          | `NOT NULL, REFERENCES security."User"(Id)`   | Usuario que creó la cuenta.        |
-| `DateUpdate`             | `TIMESTAMP`    |                                              | Fecha de última modificación.      |
-| `UserUpdate`             | `INT`          | `REFERENCES security."User"(Id)`             | Usuario que modificó la cuenta.    |
-| `DateDeleted`            | `TIMESTAMP`    |                                              | Fecha de marcado como eliminado.   |
-| `UserDeleted`            | `INT`          | `REFERENCES security."User"(Id)`             | Usuario que marcó como eliminado.  |
-| `IsDeleted`              | `BOOLEAN`      | `NOT NULL, DEFAULT FALSE`                    | Flag de borrado lógico.            |
+## Configuration
 
-`
-Mejora pendiente: índices en Email, UserName y en TypeId si se realizan filtrados frecuentes.
-`
+All configuration lives in `src/Auth0rize.Sso.Api/appsettings.json`:
 
-4. ConfirmAccount: Gestiona los códigos de verificación (email/2FA).
+```json
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5432;Database=cens_sso;Username=postgres;Password=postgres"
+  },
+  "Jwt": {
+    "Issuer": "Auth0rize.Sso",
+    "Audience": "Auth0rize.Sso.Api",
+    "SigningKey": "YOUR_SECRET_KEY_HERE_MINIMUM_32_CHARACTERS_LONG!!",
+    "ExpirationMinutes": 60,
+    "RefreshExpirationDays": 30
+  },
+  "Encryption": {
+    "Key": "YOUR_ENCRYPTION_KEY_HERE_32_CHARS!"
+  },
+  "Email": {
+    "Host": "smtp.gmail.com",
+    "Port": 587,
+    "Username": "",
+    "Password": "",
+    "FromAddress": "noreply@cens.com"
+  },
+  "Serilog": { ... },
+  "RateLimiting": {
+    "PermitLimit": 100,
+    "WindowSeconds": 60,
+    "QueueLimit": 10
+  },
+  "Cors": {
+    "AllowedOrigins": [
+      "http://localhost:3000",
+      "http://localhost:4200",
+      "http://localhost:5173"
+    ]
+  }
+}
+```
 
-| Columna            | Tipo        | Restricciones                                              | Descripción                                     |
-| ------------------ | ----------- | ---------------------------------------------------------- | ----------------------------------------------- |
-| `Id`               | `SERIAL`    | `PRIMARY KEY`                                              | Identificador interno.                          |
-| `Code`             | `UUID`      | `NOT NULL, DEFAULT gen_random_uuid()`                      | Código de confirmación.                         |
-| `UserId`           | `INT`       | `NOT NULL, REFERENCES security."User"(Id)`                 | Usuario al que pertenece el código.             |
-| `ExpirationDate`   | `TIMESTAMP` | `NOT NULL, DEFAULT (CURRENT_TIMESTAMP + INTERVAL '1 day')` | Fecha de expiración automática del código.      |
-| `RegistrationDate` | `TIMESTAMP` | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`                      | Fecha de emisión del código.                    |
-| `UserRegistration` | `INT`       | `NOT NULL, REFERENCES security."User"(Id)`                 | Usuario que generó el código.                   |
-| `DateUpdate`       | `TIMESTAMP` |                                                            | Fecha de última actualización de este registro. |
-| `IsConfirm`        | `BOOLEAN`   | `NOT NULL, DEFAULT FALSE`                                  | Marca si el código ya fue usado/confirmado.     |
+### Environment Variables
 
-`
-Mejora pendiente: índice compuesto en (UserId, IsConfirm) para búsquedas de confirmaciones pendientes.
-`
+All secrets must be provided via environment variables (never commit secrets):
 
-5. UserDomain: Asocia usuarios a dominios y define su rol en cada dominio.
+| Variable | Description |
+|----------|-------------|
+| `ConnectionStrings__Default` | PostgreSQL connection string |
+| `Jwt__SigningKey` | HMAC-SHA256 signing key (min 32 chars) |
+| `Jwt__Issuer` | JWT issuer |
+| `Jwt__Audience` | JWT audience |
+| `Encryption__Key` | AES-256 encryption key (32 chars) |
+| `Email__Host` | SMTP host |
+| `Email__Port` | SMTP port |
+| `Email__Username` | SMTP username |
+| `Email__Password` | SMTP password |
+| `Email__FromAddress` | Sender email address |
 
-| Columna            | Tipo        | Restricciones                                | Descripción                         |
-| ------------------ | ----------- | -------------------------------------------- | ----------------------------------- |
-| `UserId`           | `INT`       | `NOT NULL, REFERENCES security."User"(Id)`   | Usuario asociado.                   |
-| `DomainId`         | `INT`       | `NOT NULL, REFERENCES security.Domain(Id)`   | Dominio asociado.                   |
-| `RoleId`           | `INT`       | `NOT NULL, REFERENCES security.UserType(Id)` | Rol del usuario *en este dominio*.  |
-| `RegistrationDate` | `TIMESTAMP` | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`        | Fecha de asociación.                |
-| `UserRegistration` | `INT`       | `NOT NULL, REFERENCES security."User"(Id)`   | Usuario que creó la asociación.     |
-| `DateUpdate`       | `TIMESTAMP` |                                              | Fecha de última actualización.      |
-| `UserUpdate`       | `INT`       | `REFERENCES security."User"(Id)`             | Usuario que la actualizó.           |
-| `DateDeleted`      | `TIMESTAMP` |                                              | Fecha de marcado como eliminado.    |
-| `UserDeleted`      | `INT`       | `REFERENCES security."User"(Id)`             | Usuario que lo eliminó lógicamente. |
-| `IsDeleted`        | `BOOLEAN`   | `NOT NULL, DEFAULT FALSE`                    | Flag de borrado lógico.             |
+## Running
 
-- PK: (UserId, DomainId)
+```bash
+dotnet restore
+dotnet build
+dotnet run --project src/Auth0rize.Sso.Api
+```
 
-`
-Mejora pendiente: índice en RoleId si se filtra usuarios por rol en un dominio.
-`
+The API will start at `https://localhost:5001` (or `http://localhost:5000`).
 
-## Schema: organization
-6. Company: Define las compañías o negocios de un dominio.
+Swagger UI is available at `/swagger`.
 
-| Columna            | Tipo           | Restricciones                              | Descripción                         |
-| ------------------ | -------------- | ------------------------------------------ | ----------------------------------- |
-| `Id`               | `SERIAL`       | `PRIMARY KEY`                              | Identificador de compañía.          |
-| `Name`             | `VARCHAR(150)` | `NOT NULL`                                 | Nombre de la compañía.              |
-| `DomainId`         | `INT`          | `NOT NULL, REFERENCES security.Domain(Id)` | Dominio al que pertenece.           |
-| `Avatar`           | `VARCHAR(100)` |                                            | Logo o imagen representativa.       |
-| `RegistrationDate` | `TIMESTAMP`    | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`      | Fecha de creación del registro.     |
-| `UserRegistration` | `INT`          | `NOT NULL, REFERENCES security."User"(Id)` | Usuario que creó la compañía.       |
-| `DateUpdate`       | `TIMESTAMP`    |                                            | Fecha de última modificación.       |
-| `UserUpdate`       | `INT`          | `REFERENCES security."User"(Id)`           | Usuario que la modificó.            |
-| `DateDeleted`      | `TIMESTAMP`    |                                            | Fecha de borrado lógico.            |
-| `UserDeleted`      | `INT`          | `REFERENCES security."User"(Id)`           | Usuario que lo eliminó lógicamente. |
-| `IsDeleted`        | `BOOLEAN`      | `NOT NULL, DEFAULT FALSE`                  | Flag de borrado lógico.             |
+## API Endpoints
 
-`
-Mejora pendiente: índice en DomainId para consultas por dominio.
-`
+### Setup
 
-7. Application: Registra las aplicaciones que utilizan el sistema de login.
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/setup/status` | Check if system is initialized |
+| POST | `/api/v1/setup/initialize` | Initialize the system (first admin) |
 
-| Columna            | Tipo           | Restricciones                                 | Descripción                             |
-| ------------------ | -------------- | --------------------------------------------- | --------------------------------------- |
-| `Id`               | `SERIAL`       | `PRIMARY KEY`                                 | Identificador interno.                  |
-| `Name`             | `VARCHAR(150)` | `NOT NULL`                                    | Nombre de la aplicación.                |
-| `Code`             | `UUID`         | `NOT NULL, DEFAULT gen_random_uuid(), UNIQUE` | Identificador público de la aplicación. |
-| `Description`      | `VARCHAR(150)` |                                               | Breve descripción de su propósito.      |
-| `Avatar`           | `VARCHAR(100)` |                                               | Ícono o imagen de la aplicación.        |
-| `RegistrationDate` | `TIMESTAMP`    | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`         | Fecha de creación del registro.         |
-| `UserRegistration` | `INT`          | `NOT NULL, REFERENCES security."User"(Id)`    | Usuario que creó la aplicación.         |
-| `DateUpdate`       | `TIMESTAMP`    |                                               | Fecha de última modificación.           |
-| `UserUpdate`       | `INT`          | `REFERENCES security."User"(Id)`              | Usuario que la modificó.                |
-| `DateDeleted`      | `TIMESTAMP`    |                                               | Fecha de borrado lógico.                |
-| `UserDeleted`      | `INT`          | `REFERENCES security."User"(Id)`              | Usuario que lo eliminó lógicamente.     |
-| `IsDeleted`        | `BOOLEAN`      | `NOT NULL, DEFAULT FALSE`                     | Flag de borrado lógico.                 |
+### Authentication
 
-`
-Mejora pendiente: índice en (Code) para lookup rápido por UUID.
-`
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/auth/login` | User login |
+| POST | `/api/v1/auth/register` | User registration |
+| POST | `/api/v1/auth/confirm-email` | Confirm email address |
+| POST | `/api/v1/auth/resend-confirmation` | Resend confirmation email |
+| POST | `/api/v1/auth/forgot-password` | Request password reset |
+| POST | `/api/v1/auth/reset-password` | Reset password with token |
+| POST | `/api/v1/auth/change-password` | Change password (authenticated) |
+| POST | `/api/v1/auth/refresh-token` | Refresh access token |
+| POST | `/api/v1/auth/revoke-token` | Revoke a token |
+| POST | `/api/v1/auth/introspect` | Introspect a token |
 
-8. ApplicationCompany: Tabla puente entre aplicaciones y compañías (multi‑tenant).
+### Sessions
 
-| Columna            | Tipo        | Restricciones                                       | Descripción                         |
-| ------------------ | ----------- | --------------------------------------------------- | ----------------------------------- |
-| `ApplicationId`    | `INT`       | `NOT NULL, REFERENCES organization.Application(Id)` | Aplicación asociada.                |
-| `CompanyId`        | `INT`       | `NOT NULL, REFERENCES organization.Company(Id)`     | Compañía asociada.                  |
-| `RegistrationDate` | `TIMESTAMP` | `NOT NULL, DEFAULT CURRENT_TIMESTAMP`               | Fecha de creación de la asociación. |
-| `UserRegistration` | `INT`       | `NOT NULL, REFERENCES security."User"(Id)`          | Usuario que creó esta asociación.   |
-| `DateUpdate`       | `TIMESTAMP` |                                                     | Fecha de última modificación.       |
-| `UserUpdate`       | `INT`       | `REFERENCES security."User"(Id)`                    | Usuario que la modificó.            |
-| `DateDeleted`      | `TIMESTAMP` |                                                     | Fecha de borrado lógico.            |
-| `UserDeleted`      | `INT`       | `REFERENCES security."User"(Id)`                    | Usuario que lo eliminó lógicamente. |
-| `IsDeleted`        | `BOOLEAN`   | `NOT NULL, DEFAULT FALSE`                           | Flag de borrado lógico.             |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/session` | List active sessions |
+| DELETE | `/api/v1/session/{sessionId}` | Revoke a session |
 
-- PK: (ApplicationId, CompanyId)
+### MFA (Multi-Factor Authentication)
 
-`
-Mejora pendiente: índices en ApplicationId y CompanyId para consultas de multidominio.
-`
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/mfa/setup` | Initialize MFA setup |
+| POST | `/api/v1/mfa/confirm` | Confirm MFA setup with TOTP code |
+| POST | `/api/v1/mfa/disable` | Disable MFA |
+| POST | `/api/v1/mfa/verify` | Verify TOTP code |
+| GET | `/api/v1/mfa/status/{userId}` | Get MFA status for a user |
 
-### Configuración de variables de entorno
-| Nombre                  | Descripción                                                   |  
-| ----------------------- | --------------------------------------------------------------|
-| auth0rize-postgres-DEV  |                                                               |
-| symmetricKey            |                                                               |
-| issuer                  |                                                               |
-| audience                |                                                               |
-| hours                   |                                                               |
-| withorigins             |                                                               |
-| postAuth0rize           |                                                               |
-| hostAuth0rize           |                                                               |
-| passwordAuth0rize       |                                                               |
-| emailAuth0rize          |                                                               |
-| urlDeployAuth0rize      | Variable indica el nombre del host donde está alojada la vista|
+### Users
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/user` | List users (paginated) |
+| GET | `/api/v1/user/{id}` | Get user by ID |
+| POST | `/api/v1/user` | Create user |
+| PUT | `/api/v1/user/{id}` | Update user |
+| PATCH | `/api/v1/user/{id}/enable` | Enable user |
+| PATCH | `/api/v1/user/{id}/disable` | Disable user |
+| DELETE | `/api/v1/user/{id}` | Delete user |
+| POST | `/api/v1/user/roles` | Assign role to user |
+| DELETE | `/api/v1/user/{id}/roles/{roleId}` | Remove role from user |
+| POST | `/api/v1/user/domains` | Assign domain to user |
+| DELETE | `/api/v1/user/{id}/domains/{domainId}` | Remove domain from user |
+| POST | `/api/v1/user/companies` | Assign company to user |
+| DELETE | `/api/v1/user/{id}/companies/{companyId}` | Remove company from user |
+| POST | `/api/v1/user/applications` | Assign application to user |
+| DELETE | `/api/v1/user/{id}/applications/{applicationId}` | Remove application from user |
+
+### Domains
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/domain` | List domains (paginated) |
+| GET | `/api/v1/domain/{id}` | Get domain by ID |
+| POST | `/api/v1/domain` | Create domain |
+| PUT | `/api/v1/domain/{id}` | Update domain |
+| DELETE | `/api/v1/domain/{id}` | Delete domain |
+| GET | `/api/v1/domain/{id}/users` | List users in domain |
+| POST | `/api/v1/domain/{id}/users/{userId}` | Assign user to domain |
+| DELETE | `/api/v1/domain/{id}/users/{userId}` | Remove user from domain |
+
+### Companies
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/company?domainId={id}` | List companies by domain |
+| GET | `/api/v1/company/{id}` | Get company by ID |
+| POST | `/api/v1/company` | Create company |
+| PUT | `/api/v1/company/{id}` | Update company |
+| DELETE | `/api/v1/company/{id}` | Delete company |
+| GET | `/api/v1/company/{id}/users` | List users in company |
+| POST | `/api/v1/company/{id}/users` | Assign user to company |
+| PUT | `/api/v1/company/{id}/users/{userId}` | Update company user |
+| DELETE | `/api/v1/company/{id}/users/{userId}` | Remove user from company |
+
+### Applications
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/application` | List applications (paginated) |
+| GET | `/api/v1/application/{id}` | Get application by ID |
+| POST | `/api/v1/application` | Create application |
+| PUT | `/api/v1/application/{id}` | Update application |
+| DELETE | `/api/v1/application/{id}` | Delete application |
+| GET | `/api/v1/application/{id}/redirect-uris` | List redirect URIs |
+| POST | `/api/v1/application/{id}/redirect-uris` | Add redirect URI |
+| DELETE | `/api/v1/application/{id}/redirect-uris/{uriId}` | Remove redirect URI |
+| GET | `/api/v1/application/{id}/scopes` | List scopes |
+| POST | `/api/v1/application/{id}/scopes` | Add scope |
+| DELETE | `/api/v1/application/{id}/scopes/{scopeId}` | Remove scope |
+| GET | `/api/v1/application/{id}/domains` | List domains |
+| POST | `/api/v1/application/{id}/domains` | Add domain |
+| DELETE | `/api/v1/application/{id}/domains/{domainId}` | Remove domain |
+| GET | `/api/v1/application/{id}/companies` | List companies |
+| POST | `/api/v1/application/{id}/companies` | Add company |
+| DELETE | `/api/v1/application/{id}/companies/{companyId}` | Remove company |
+
+### Administrators
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/administrator` | List administrators |
+| GET | `/api/v1/administrator/{userId}` | Get administrator by ID |
+| POST | `/api/v1/administrator` | Create administrator |
+| PUT | `/api/v1/administrator/{userId}` | Update administrator |
+| DELETE | `/api/v1/administrator/{userId}` | Remove administrator |
+
+### Transfer (Ownership)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/administrators/transfers` | List pending transfers |
+| GET | `/api/v1/administrators/transfers/{id}` | Get transfer by ID |
+| POST | `/api/v1/administrators/transfers` | Create transfer request |
+| POST | `/api/v1/administrators/transfers/{id}/accept` | Accept transfer |
+| POST | `/api/v1/administrators/transfers/{id}/reject` | Reject transfer |
+| POST | `/api/v1/administrators/transfers/{id}/cancel` | Cancel transfer |
+
+### Roles
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/role` | List all roles |
+| GET | `/api/v1/role/{id}` | Get role by ID |
+| POST | `/api/v1/role` | Create role |
+| PUT | `/api/v1/role/{id}` | Update role |
+| DELETE | `/api/v1/role/{id}` | Delete role |
+| GET | `/api/v1/role/{id}/permissions` | Get role permissions |
+| PUT | `/api/v1/role/{id}/permissions` | Update role permissions |
+
+### Permissions
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/permission` | List all permissions |
+| GET | `/api/v1/permission/{id}` | Get permission by ID |
+
+### SSO Pages & Templates
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/sso/pages/{id}` | Get SSO page |
+| GET | `/api/v1/sso/pages/domain/{domainId}` | Get pages by domain |
+| POST | `/api/v1/sso/pages` | Create SSO page |
+| PUT | `/api/v1/sso/pages/{id}` | Update SSO page |
+| DELETE | `/api/v1/sso/pages/{id}` | Delete SSO page |
+| GET | `/api/v1/sso/templates?ssoPageId={id}` | Get templates by page |
+| GET | `/api/v1/sso/templates/{id}` | Get template by ID |
+| POST | `/api/v1/sso/templates` | Create template |
+| PUT | `/api/v1/sso/templates/{id}` | Update template |
+| DELETE | `/api/v1/sso/templates/{id}` | Delete template |
+
+### OAuth 2.0 / OpenID Connect
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/.well-known/openid-configuration` | OIDC discovery document |
+| GET | `/.well-known/jwks.json` | JSON Web Key Set |
+| GET | `/oauth/authorize` | Authorization endpoint (redirects to login) |
+| POST | `/oauth/token` | Token endpoint (authorization_code, refresh_token) |
+| POST | `/oauth/introspect` | Token introspection |
+| POST | `/oauth/revoke` | Token revocation |
+| GET | `/oauth/userinfo` | UserInfo endpoint (requires Bearer token) |
+
+### Audit
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/audit/authentication` | Authentication events (paginated, filterable) |
+| GET | `/api/v1/audit/administrative` | Administrative events (paginated, filterable) |
+
+### Health
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/health` | Health check |
+| GET | `/api/v1/health/ready` | Readiness check |
+| GET | `/api/v1/health/live` | Liveness check |
+
+## Key Business Rules
+
+1. **First User = SystemOwner** - The first user to register becomes the `SystemOwner` (SUPERADMIN) role.
+2. **SystemOwner must confirm email and setup MFA** - Email confirmation and MFA setup are mandatory before the SystemOwner can access the system.
+3. **SystemOwner cannot be deleted without transfer** - Ownership must be formally transferred to another administrator before the current SystemOwner can be removed.
+4. **Admin is domain-scoped** - Administrators operate within their assigned domains. Authorization is enforced at the backend level.
+5. **Separate admin vs application access** - The system distinguishes between admin panel access and application-level SSO access.
+6. **Refresh token rotation** - Refresh tokens are rotated on each use. Token reuse is detected and all related tokens are revoked.
+
+## Security Features
+
+- **BCrypt** password hashing (no plain-text passwords)
+- **MFA/TOTP** multi-factor authentication with QR code provisioning
+- **PKCE** (Proof Key for Code Exchange) for OAuth 2.0 authorization code flow
+- **JWT signing** with HMAC-SHA256
+- **Refresh token rotation** with reuse detection
+- **AES-256** encryption for sensitive data at rest
+- **Rate limiting** to prevent brute-force attacks
+- **CORS** configuration for allowed origins
+- **Security headers** via middleware
+- **Parameterized SQL queries** (Dapper) to prevent SQL injection
+- **No secrets in logs** - sensitive data is never written to log output
+- **Audit trail** for authentication and administrative events
+
+## License
+
+MIT

@@ -1,0 +1,237 @@
+<ng-template #header>
+  <div class="mb-6">
+    <h1 class="m-0 mb-1 text-[26px] font-extrabold text-slate-900">Configuración de correo</h1>
+    <p class="m-0 text-sm text-gray-500">
+      Conecta un servicio SMTP (personalizado o Brevo) para enviar correos de verificación y notificaciones
+    </p>
+  </div>
+</ng-template>
+
+<ng-template #body>
+      @if (loading()) {
+        <p class="m-0 text-sm text-gray-600">Cargando configuración...</p>
+      } @else {
+        @if (configured()) {
+          <div class="mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+            <fa-icon [icon]="faCircleCheck" class="mt-0.5" />
+            <span>
+              Servicio de correo configurado ({{ providerLabel }}@if (source() === 'settings') {<span class="font-semibold"> desde appsettings</span>}).
+              Los correos se enviarán correctamente.
+            </span>
+          </div>
+        } @else {
+          <div class="mb-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-700">
+            <fa-icon [icon]="faTriangleExclamation" class="mt-0.5" />
+            <span>Servicio de correo no configurado: los correos de verificación no se enviarán.</span>
+          </div>
+        }
+
+        @if (feedback(); as fb) {
+          <div
+            class="mb-4 flex items-start gap-2 rounded-md border p-3 text-sm"
+            [class.border-emerald-200]="fb.kind === 'ok'"
+            [class.bg-emerald-50]="fb.kind === 'ok'"
+            [class.text-emerald-700]="fb.kind === 'ok'"
+            [class.border-red-200]="fb.kind === 'error'"
+            [class.bg-red-50]="fb.kind === 'error'"
+            [class.text-red-600]="fb.kind === 'error'"
+          >
+            <fa-icon [icon]="fb.kind === 'ok' ? faCircleCheck : faCircleExclamation" class="mt-0.5" />
+            <span>{{ fb.message }}</span>
+          </div>
+        }
+
+        @if (fieldError()) {
+          <div class="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+            <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+            <span>{{ fieldError() }}</span>
+          </div>
+        }
+
+        <form (ngSubmit)="save()">
+          <div class="mb-5 grid grid-cols-[1fr_180px] gap-4 max-[640px]:grid-cols-1">
+            <div>
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Proveedor</label>
+              <select
+                name="provider"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="provider"
+                (ngModelChange)="onProviderChange()"
+              >
+                <option value="smtp">SMTP personalizado</option>
+                <option value="brevo">Brevo (API key)</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Puerto</label>
+              <input
+                name="port"
+                type="number"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 disabled:bg-gray-50 disabled:text-gray-400"
+                [(ngModel)]="port"
+                [disabled]="isBrevo"
+              />
+            </div>
+          </div>
+
+          @if (isBrevo) {
+            <div class="mb-5">
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Clave de API de Brevo</label>
+              <input
+                name="apiKey"
+                type="password"
+                autocomplete="new-password"
+                [placeholder]="apiKeySet() ? 'Deja vacío para mantener la clave guardada' : 'xkeysib-...'"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="apiKey"
+              />
+              @if (apiKeySet()) {
+                <p class="mt-1 text-xs text-gray-400">Hay una clave guardada (cifrada). Escribe una nueva solo si quieres cambiarla.</p>
+              }
+            </div>
+          } @else {
+            <div class="mb-5">
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Host SMTP</label>
+              <input
+                name="host"
+                type="text"
+                placeholder="smtp.ejemplo.com"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="host"
+              />
+            </div>
+
+            <div class="mb-5">
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Usuario SMTP</label>
+              <input
+                name="username"
+                type="text"
+                autocomplete="off"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="username"
+              />
+            </div>
+
+            <div class="mb-5">
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Contraseña SMTP</label>
+              <input
+                name="password"
+                type="password"
+                autocomplete="new-password"
+                [placeholder]="passwordSet() ? 'Deja vacío para mantener la contraseña guardada' : 'Contraseña o clave SMTP'"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="password"
+              />
+              @if (passwordSet()) {
+                <p class="mt-1 text-xs text-gray-400">Hay una contraseña guardada (cifrada). Escribe una nueva solo si quieres cambiarla.</p>
+              }
+            </div>
+          }
+
+          <div class="mb-5 grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+            <div>
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Nombre del remitente</label>
+              <input
+                name="fromName"
+                type="text"
+                placeholder="Auth0rize"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="fromName"
+              />
+            </div>
+            <div>
+              <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Correo remitente</label>
+              <input
+                name="fromAddress"
+                type="email"
+                placeholder="no-reply@ejemplo.com"
+                class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                [(ngModel)]="fromAddress"
+              />
+            </div>
+          </div>
+
+          @if (!isBrevo) {
+            <label class="mb-6 flex items-center gap-2 text-sm text-gray-700">
+              <input name="useSsl" type="checkbox" class="h-4 w-4 accent-teal-600" [(ngModel)]="useSsl" />
+              Usar cifrado TLS/STARTTLS
+            </label>
+          } @else {
+            <p class="mb-6 text-xs text-gray-400">Brevo se comunica por HTTPS mediante su API (api.brevo.com).</p>
+          }
+
+          <div class="flex flex-wrap items-center gap-3 border-t border-sky-200 pt-5">
+            <button
+              type="submit"
+              class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="saving() || deleting()"
+            >
+              {{ saving() ? 'Guardando...' : 'Guardar' }}
+            </button>
+
+            <div class="ml-auto flex items-center gap-3">
+              @if (source() === 'db') {
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-2 rounded-lg bg-transparent px-3 py-2 text-sm font-medium text-red-600 transition hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                  [disabled]="deleting() || saving()"
+                  (click)="remove()"
+                >
+                  <fa-icon [icon]="faTrashCan" />
+                  {{ deleting() ? 'Borrando...' : 'Borrar configuración' }}
+                </button>
+              }
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-[#eef0f3] bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                (click)="goBack()"
+              >
+                <fa-icon [icon]="faArrowLeft" />
+                Volver
+              </button>
+            </div>
+          </div>
+
+          @if (configured()) {
+            <div class="mt-5 flex flex-wrap items-end gap-3 border-t border-sky-200 pt-5">
+              <div class="min-w-[240px] flex-1">
+                <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Correo de prueba</label>
+                <input
+                  name="testTo"
+                  type="email"
+                  placeholder="destino@ejemplo.com"
+                  class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+                  [(ngModel)]="testTo"
+                />
+              </div>
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-[#eef0f3] bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                [disabled]="testing() || saving()"
+                (click)="sendTest()"
+              >
+                <fa-icon [icon]="faPaperPlane" />
+                {{ testing() ? 'Enviando...' : 'Enviar prueba' }}
+              </button>
+              <p class="m-0 pb-2 text-xs text-gray-400">Se enviará un correo de prueba a esta dirección.</p>
+            </div>
+          }
+        </form>
+      }
+</ng-template>
+
+@if (standalone) {
+  <div class="flex min-h-screen items-center justify-center bg-[#0f172a] px-4 py-8">
+    <div class="mx-auto w-full max-w-2xl">
+      <div class="rounded-[10px] border border-sky-700 bg-[#eef5ff] p-6">
+        <ng-container *ngTemplateOutlet="header"></ng-container>
+        <ng-container *ngTemplateOutlet="body"></ng-container>
+      </div>
+    </div>
+  </div>
+} @else {
+  <ng-container *ngTemplateOutlet="header"></ng-container>
+  <div class="rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+    <ng-container *ngTemplateOutlet="body"></ng-container>
+  </div>
+}

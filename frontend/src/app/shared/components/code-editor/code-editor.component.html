@@ -1,0 +1,58 @@
+<div class="code-shell" [class.code-shell-fill]="fillHeight()">
+  <div class="code-bar">
+    <div class="code-bar-actions">
+      <span class="code-hint">Ctrl + Espacio: sugerencias</span>
+      @if (snippets().length > 0) {
+        <select class="code-snippet-select" [value]="''" (change)="onSnippetSelect($event)" title="Insertar un fragmento">
+          <option value="">Insertar...</option>
+          @for (snippet of snippets(); track $index) {
+            <option [value]="$index">{{ snippet.label }}</option>
+          }
+        </select>
+      }
+    </div>
+  </div>
+
+  <div class="code-body">
+    <pre #highlight class="code-highlight" aria-hidden="true"><code [innerHTML]="highlighted()"></code></pre>
+
+    <textarea
+      #editor
+      class="code-input"
+      spellcheck="false"
+      [style.min-height.px]="fillHeight() ? null : minHeight()"
+      [style.height]="fillHeight() ? '100%' : null"
+      [placeholder]="placeholder()"
+      [value]="value()"
+      (input)="onInput($event)"
+      (keydown)="onKeyDown($event)"
+      (scroll)="onScroll()"
+      (blur)="onBlur()"
+    ></textarea>
+
+    @if (popupOpen() && suggestions().length > 0) {
+      <div
+        class="code-popup"
+        role="listbox"
+        [style.top.px]="popupTop()"
+        [style.left.px]="popupLeft()"
+      >
+        @for (item of suggestions(); track $index) {
+          <button
+            type="button"
+            role="option"
+            class="code-popup-item"
+            [class.active]="$index === activeIndex()"
+            [attr.aria-selected]="$index === activeIndex()"
+            (mousedown)="$event.preventDefault(); acceptSuggestion(item)"
+          >
+            <span class="code-popup-label">{{ item.label }}</span>
+            @if (item.detail) {
+              <span class="code-popup-detail">{{ item.detail }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>

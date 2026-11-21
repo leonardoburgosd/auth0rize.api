@@ -1,0 +1,138 @@
+<div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-indigo-100 text-indigo-600">
+      <fa-icon [icon]="faBuilding" />
+    </span>
+    <div>
+      <h2 class="m-0 text-[22px] font-bold text-slate-900">Negocios</h2>
+      <p class="m-0 text-sm text-gray-500">Gestiona las empresas de tu organización</p>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-slate-800"
+    (click)="createOpen.set(true)"
+  >
+    <fa-icon [icon]="faPlus" />
+    Crear Negocio
+  </button>
+</div>
+
+<div class="overflow-hidden rounded-[10px] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+  <div class="border-b border-gray-100 p-5">
+    <div class="relative flex items-center">
+      <fa-icon [icon]="faMagnifyingGlass" class="pointer-events-none absolute left-3 text-sm text-gray-400" />
+      <input
+        type="text"
+        class="w-full max-w-[300px] pl-9.5"
+        placeholder="Buscar negocios..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="p-10 text-center text-sm text-gray-500">Cargando...</div>
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Código</th>
+            <th>Dominio</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of companies(); track c.id) {
+            <tr>
+              <td>{{ c.name }}</td>
+              <td>{{ c.code }}</td>
+              <td>{{ c.domainId }}</td>
+              <td>
+                <span
+                  class="inline-block rounded-xl px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="c.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'"
+                  >{{ c.isActive ? 'Activo' : 'Inactivo' }}</span
+                >
+              </td>
+              <td>
+                <div class="flex flex-wrap gap-1.5">
+                  <a
+                    [routerLink]="['/companies', c.id, 'edit']"
+                    class="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white no-underline"
+                  >
+                    <fa-icon [icon]="faPen" />
+                    Editar
+                  </a>
+                  <button
+                    type="button"
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-md bg-red-50 px-3 py-1 text-xs font-medium text-red-800 border-none hover:bg-red-100"
+                    (click)="deleteCompany(c.id)"
+                  >
+                    <fa-icon [icon]="faTrash" />
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="p-10 text-center text-gray-400">No se encontraron negocios</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex items-center justify-center gap-4 border-t border-gray-100 p-4">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+        (click)="prevPage()"
+        [disabled]="currentPage() <= 1"
+      >
+        <fa-icon [icon]="faChevronLeft" />
+        Anterior
+      </button>
+      <span class="text-[13px] text-gray-500">Página {{ currentPage() }} de {{ totalPages() }}</span>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+        (click)="nextPage()"
+        [disabled]="currentPage() >= totalPages()"
+      >
+        Siguiente
+        <fa-icon [icon]="faChevronRight" />
+      </button>
+    </div>
+  }
+</div>
+
+@if (createOpen()) {
+  <div
+    class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4"
+    (click)="createOpen.set(false)"
+  >
+    <div
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mb-5 flex items-center justify-between">
+        <h3 class="m-0 text-lg font-bold text-slate-900">Nuevo Negocio</h3>
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          (click)="createOpen.set(false)"
+          title="Cerrar"
+        >
+          <fa-icon [icon]="faXmark" />
+        </button>
+      </div>
+      <app-company-form [asModal]="true" (modalClose)="onCreateClosed($event)" />
+    </div>
+  </div>
+}

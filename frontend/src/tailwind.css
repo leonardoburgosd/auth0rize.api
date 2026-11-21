@@ -1,0 +1,8 @@
+@import 'tailwindcss';
+
+@source '../src/**/*.{html,ts,scss}';
+
+@theme {
+  --font-sans: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}

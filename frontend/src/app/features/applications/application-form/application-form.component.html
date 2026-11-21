@@ -1,0 +1,122 @@
+@if (!asModal) {
+  <div class="mb-6 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-purple-100 text-purple-600">
+      <fa-icon [icon]="faMobileScreen" />
+    </span>
+    <div>
+      <h2 class="m-0 text-[22px] font-bold text-slate-900">
+        {{ isEdit() ? 'Editar Aplicación' : 'Crear Aplicación' }}
+      </h2>
+      <p class="m-0 text-sm text-gray-500">Configura la aplicación y sus redirect URIs</p>
+    </div>
+  </div>
+}
+
+<div [class]="asModal ? '' : 'rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]'">
+  @if (error()) {
+    <div class="mb-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+      <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+      <span>{{ error() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-5">
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="name" class="text-sm font-medium text-gray-700">Nombre</label>
+        <input id="name" type="text" formControlName="name" placeholder="Nombre de la aplicación" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="clientId" class="text-sm font-medium text-gray-700">Client ID</label>
+        <input id="clientId" type="text" formControlName="clientId" placeholder="client_id" />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-5">
+      <div class="flex flex-col gap-1.5">
+        <label for="clientSecret" class="text-sm font-medium text-gray-700">Client Secret</label>
+        <input id="clientSecret" type="password" formControlName="clientSecret" placeholder="••••••" />
+        @if (isEdit()) {
+          <span class="text-xs text-gray-400">Déjalo vacío para mantener el secreto actual</span>
+        }
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="description" class="text-sm font-medium text-gray-700">Descripción</label>
+        <input id="description" type="text" formControlName="description" placeholder="Descripción opcional" />
+      </div>
+    </div>
+
+    <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+      <input type="checkbox" formControlName="isConfidential" class="h-4 w-4 accent-teal-500" />
+      Aplicación Confidencial
+    </label>
+
+    @if (isEdit()) {
+      <div class="rounded-lg border border-gray-200 p-4">
+        <h3 class="m-0 mb-3 text-sm font-semibold text-slate-900">Redirect URIs</h3>
+        <div class="mb-3 flex flex-col gap-2">
+          @for (uri of redirectUris(); track uri.id) {
+            <div class="flex items-center justify-between rounded-md bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700">
+              <span class="truncate">{{ uri.uri }}</span>
+              <button
+                type="button"
+                class="rounded bg-transparent px-1.5 py-0.5 text-base text-red-600 hover:bg-red-100"
+                (click)="removeUri(uri.id)"
+              >
+                <fa-icon [icon]="faTrash" />
+              </button>
+            </div>
+          } @empty {
+            <p class="m-0 p-6 text-center text-sm text-gray-400">Sin redirect URIs configurados</p>
+          }
+        </div>
+        <div class="flex gap-2.5">
+          <input
+            type="text"
+            class="flex-1"
+            [value]="newUri()"
+            (input)="newUri.set($any($event.target).value)"
+            placeholder="https://example.com/callback"
+          />
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-3.5 py-2 text-xs font-medium text-white"
+            (click)="addUri()"
+          >
+            <fa-icon [icon]="faPlus" />
+            Agregar URI
+          </button>
+        </div>
+      </div>
+    }
+
+    <div class="mt-2 flex justify-end gap-3">
+      @if (asModal) {
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 transition hover:bg-gray-50"
+          (click)="modalClose.emit(false)"
+        >
+          <fa-icon [icon]="faXmark" />
+          Cancelar
+        </button>
+      } @else {
+        <a
+          routerLink="/applications"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 no-underline transition hover:bg-gray-50"
+        >
+          <fa-icon [icon]="faXmark" />
+          Cancelar
+        </a>
+      }
+      <button
+        type="submit"
+        class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="saving()"
+      >
+        <fa-icon [icon]="faFloppyDisk" />
+        {{ saving() ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,309 @@
+<ng-template #header>
+  <div class="mb-6">
+    <h1 class="m-0 mb-1 text-[26px] font-extrabold text-slate-900">Servicio de archivos</h1>
+    <p class="m-0 text-sm text-gray-500">
+      Configura dónde se guardan los archivos: carpeta local, AWS S3, Azure Blob Storage o Nextcloud
+    </p>
+  </div>
+</ng-template>
+
+<ng-container *ngTemplateOutlet="header"></ng-container>
+
+<div class="rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+  @if (loading()) {
+    <p class="m-0 text-sm text-gray-600">Cargando configuración...</p>
+  } @else {
+    @if (configured()) {
+      <div class="mb-4 flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+        <fa-icon [icon]="faCircleCheck" class="mt-0.5" />
+        <span>
+          Servicio de archivos configurado ({{ providerLabel }}).
+          @if (!isEnabled) {
+            <span class="font-semibold">Está guardado pero deshabilitado.</span>
+          } @else {
+            Los archivos se guardarán con este proveedor.
+          }
+        </span>
+      </div>
+    } @else {
+      <div class="mb-4 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-700">
+        <fa-icon [icon]="faTriangleExclamation" class="mt-0.5" />
+        <span>Servicio de archivos no configurado: el almacenamiento de archivos estará deshabilitado.</span>
+      </div>
+    }
+
+    @if (feedback(); as fb) {
+      <div
+        class="mb-4 flex items-start gap-2 rounded-md border p-3 text-sm"
+        [class.border-emerald-200]="fb.kind === 'ok'"
+        [class.bg-emerald-50]="fb.kind === 'ok'"
+        [class.text-emerald-700]="fb.kind === 'ok'"
+        [class.border-red-200]="fb.kind === 'error'"
+        [class.bg-red-50]="fb.kind === 'error'"
+        [class.text-red-600]="fb.kind === 'error'"
+      >
+        <fa-icon [icon]="fb.kind === 'ok' ? faCircleCheck : faCircleExclamation" class="mt-0.5" />
+        <span>{{ fb.message }}</span>
+      </div>
+    }
+
+    @if (fieldError()) {
+      <div class="mb-4 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-600">
+        <fa-icon [icon]="faCircleExclamation" class="mt-0.5" />
+        <span>{{ fieldError() }}</span>
+      </div>
+    }
+
+    <form (ngSubmit)="save()">
+      <div class="mb-5 grid grid-cols-[240px_1fr] gap-4 max-[640px]:grid-cols-1">
+        <div>
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Proveedor</label>
+          <select
+            name="provider"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="provider"
+            (ngModelChange)="onProviderChange()"
+          >
+            @for (p of providers; track p.value) {
+              <option [value]="p.value">{{ p.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="flex items-end">
+          <div class="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-700">
+            <fa-icon [icon]="faFolderOpen" class="mt-0.5" />
+            <span>{{ selectedProvider.description }}</span>
+          </div>
+        </div>
+      </div>
+
+      @if (provider === 'local') {
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Carpeta de destino</label>
+          <input
+            name="localPath"
+            type="text"
+            placeholder="C:\Auth0rize\archivos"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="localPath"
+          />
+          <p class="mt-1 text-xs text-gray-400">
+            Ruta absoluta en el servidor del API. La carpeta debe ser accesible y escribible por el proceso.
+          </p>
+        </div>
+      }
+
+      @if (provider === 's3') {
+        <div class="mb-5 grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+          <div>
+            <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Bucket</label>
+            <input
+              name="s3Bucket"
+              type="text"
+              placeholder="mi-bucket"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              [(ngModel)]="s3Bucket"
+            />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Región</label>
+            <input
+              name="s3Region"
+              type="text"
+              placeholder="us-east-1"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              [(ngModel)]="s3Region"
+            />
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Access key ID</label>
+          <input
+            name="s3AccessKey"
+            type="text"
+            autocomplete="off"
+            placeholder="AKIA..."
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="s3AccessKey"
+          />
+        </div>
+
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Secret access key</label>
+          <input
+            name="s3SecretKey"
+            type="password"
+            autocomplete="new-password"
+            [placeholder]="secretIsSet ? 'Deja vacío para mantener la clave guardada' : 'Secret access key'"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="s3SecretKey"
+          />
+          @if (secretIsSet) {
+            <p class="mt-1 text-xs text-gray-400">Hay una secret key guardada (cifrada). Escribe una nueva solo si quieres cambiarla.</p>
+          }
+        </div>
+
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Endpoint personalizado (opcional)</label>
+          <input
+            name="s3Endpoint"
+            type="text"
+            placeholder="https://s3.mi-servidor.com"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="s3Endpoint"
+          />
+          <p class="mt-1 text-xs text-gray-400">Déjalo vacío para usar el endpoint estándar de AWS.</p>
+        </div>
+
+        <label class="mb-6 flex items-center gap-2 text-sm text-gray-700">
+          <input name="s3UsePathStyle" type="checkbox" class="h-4 w-4 accent-teal-600" [(ngModel)]="s3UsePathStyle" />
+          Usar path-style (MinIO u otros servicios compatibles)
+        </label>
+      }
+
+      @if (provider === 'azure') {
+        <div class="mb-5 grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+          <div>
+            <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Cuenta de almacenamiento</label>
+            <input
+              name="azureAccount"
+              type="text"
+              placeholder="micuenta"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              [(ngModel)]="azureAccount"
+            />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Contenedor</label>
+            <input
+              name="azureContainer"
+              type="text"
+              placeholder="archivos"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              [(ngModel)]="azureContainer"
+            />
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Clave de acceso</label>
+          <input
+            name="azureKey"
+            type="password"
+            autocomplete="new-password"
+            [placeholder]="secretIsSet ? 'Deja vacío para mantener la clave guardada' : 'Clave de la cuenta de Azure'"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="azureKey"
+          />
+          @if (secretIsSet) {
+            <p class="mt-1 text-xs text-gray-400">Hay una clave guardada (cifrada). Escribe una nueva solo si quieres cambiarla.</p>
+          }
+        </div>
+
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Endpoint personalizado (opcional)</label>
+          <input
+            name="azureEndpoint"
+            type="text"
+            placeholder="https://micuenta.blob.core.windows.net"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="azureEndpoint"
+          />
+          <p class="mt-1 text-xs text-gray-400">Déjalo vacío para usar el endpoint estándar de Azure.</p>
+        </div>
+      }
+
+      @if (provider === 'nextcloud') {
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">URL base</label>
+          <input
+            name="nextcloudBaseUrl"
+            type="text"
+            placeholder="https://cloud.ejemplo.com"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="nextcloudBaseUrl"
+          />
+        </div>
+
+        <div class="mb-5 grid grid-cols-2 gap-4 max-[640px]:grid-cols-1">
+          <div>
+            <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Usuario</label>
+            <input
+              name="nextcloudUsername"
+              type="text"
+              autocomplete="off"
+              placeholder="usuario"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              [(ngModel)]="nextcloudUsername"
+            />
+          </div>
+          <div>
+            <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Contraseña o app password</label>
+            <input
+              name="nextcloudPassword"
+              type="password"
+              autocomplete="new-password"
+              [placeholder]="secretIsSet ? 'Deja vacío para mantener la guardada' : 'App password'"
+              class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+              [(ngModel)]="nextcloudPassword"
+            />
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="mb-1.5 block text-[13px] font-semibold text-gray-700">Carpeta</label>
+          <input
+            name="nextcloudFolder"
+            type="text"
+            placeholder="Auth0rize"
+            class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
+            [(ngModel)]="nextcloudFolder"
+          />
+          <p class="mt-1 text-xs text-gray-400">Carpeta dentro del espacio del usuario. Se crea dentro de /remote.php/dav/files/{{ nextcloudUsername || 'usuario' }}/.</p>
+        </div>
+
+        @if (secretIsSet) {
+          <p class="mb-5 text-xs text-gray-400">Hay una app password guardada (cifrada). Escribe una nueva solo si quieres cambiarla.</p>
+        }
+      }
+
+      <label class="mb-6 flex items-center gap-2 text-sm text-gray-700">
+        <input name="isEnabled" type="checkbox" class="h-4 w-4 accent-teal-600" [(ngModel)]="isEnabled" />
+        Habilitar servicio de archivos
+      </label>
+
+      <div class="flex flex-wrap items-center gap-3 border-t border-sky-200 pt-5">
+        <button
+          type="submit"
+          class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="saving() || deleting()"
+        >
+          {{ saving() ? 'Guardando...' : 'Guardar' }}
+        </button>
+
+        <div class="ml-auto flex items-center gap-3">
+          @if (source() === 'db') {
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 rounded-lg bg-transparent px-3 py-2 text-sm font-medium text-red-600 transition hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              [disabled]="deleting() || saving()"
+              (click)="remove()"
+            >
+              <fa-icon [icon]="faTrashCan" />
+              {{ deleting() ? 'Borrando...' : 'Borrar configuración' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="inline-flex items-center gap-2 rounded-lg border border-[#eef0f3] bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+            (click)="goBack()"
+          >
+            <fa-icon [icon]="faArrowLeft" />
+            Volver
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+</div>

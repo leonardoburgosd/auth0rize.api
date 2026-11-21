@@ -1,0 +1,206 @@
+<div class="mb-6 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-blue-100 text-blue-600">
+      <fa-icon [icon]="faGlobe" />
+    </span>
+    <div>
+      <h2 class="m-0 text-[22px] font-bold text-slate-900">Dominios</h2>
+      <p class="m-0 text-sm text-gray-500">Gestiona los dominios de tu organización</p>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-slate-800"
+    (click)="createOpen.set(true)"
+  >
+    <fa-icon [icon]="faPlus" />
+    Crear Dominio
+  </button>
+</div>
+
+<div class="overflow-hidden rounded-[10px] bg-white shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+  <div class="border-b border-gray-100 p-5">
+    <div class="relative flex items-center">
+      <fa-icon [icon]="faMagnifyingGlass" class="pointer-events-none absolute left-3 text-sm text-gray-400" />
+      <input
+        type="text"
+        class="w-full max-w-[300px] pl-9.5"
+        placeholder="Buscar dominios..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="p-10 text-center text-sm text-gray-500">Cargando...</div>
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Código</th>
+            <th>Dominio Email</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of domains(); track d.id) {
+            <tr>
+              <td>
+                <div class="flex items-center gap-2.5">
+                  @if (d.logoUrl) {
+                    <img
+                      [src]="d.logoUrl"
+                      alt=""
+                      class="h-7 w-7 shrink-0 rounded bg-white object-contain ring-1 ring-gray-200"
+                    />
+                  } @else {
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-slate-100 text-[11px] font-semibold text-slate-400">
+                      {{ d.name.charAt(0).toUpperCase() }}
+                    </span>
+                  }
+                  <span>{{ d.name }}</span>
+                </div>
+              </td>
+              <td>{{ d.code }}</td>
+              <td>{{ d.emailDomain }}</td>
+              <td>
+                <span
+                  class="inline-block rounded-xl px-2.5 py-0.5 text-xs font-semibold"
+                  [class]="d.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'"
+                  >{{ d.isActive ? 'Activo' : 'Inactivo' }}</span
+                >
+              </td>
+              <td>
+                <div class="flex flex-wrap gap-1.5">
+                  <a
+                    [routerLink]="['/sso']"
+                    [queryParams]="{ domainId: d.id }"
+                    title="Ver páginas SSO del dominio"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 no-underline transition hover:bg-amber-200"
+                  >
+                    <fa-icon [icon]="faFileLines" />
+                    SSO
+                  </a>
+                  <button
+                    type="button"
+                    title="Editar"
+                    class="inline-flex cursor-pointer items-center rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+                    (click)="openEdit(d.id)"
+                  >
+                    <fa-icon [icon]="faPen" />
+                  </button>
+                  <button
+                    type="button"
+                    title="Eliminar"
+                    class="inline-flex cursor-pointer items-center rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-100"
+                    (click)="openDelete(d)"
+                  >
+                    <fa-icon [icon]="faTrash" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="p-10 text-center text-gray-400">No se encontraron dominios</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex items-center justify-center gap-4 border-t border-gray-100 p-4">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+        (click)="prevPage()"
+        [disabled]="currentPage() <= 1"
+      >
+        <fa-icon [icon]="faChevronLeft" />
+        Anterior
+      </button>
+      <span class="text-[13px] text-gray-500">Página {{ currentPage() }} de {{ totalPages() }}</span>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+        (click)="nextPage()"
+        [disabled]="currentPage() >= totalPages()"
+      >
+        Siguiente
+        <fa-icon [icon]="faChevronRight" />
+      </button>
+    </div>
+  }
+</div>
+
+@if (createOpen()) {
+  <div
+    class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4"
+    (click)="closeModal()"
+  >
+    <div
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mb-5 flex items-center justify-between">
+        <h3 class="m-0 text-lg font-bold text-slate-900">
+          {{ editId() ? 'Editar Dominio' : 'Nuevo Dominio' }}
+        </h3>
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          (click)="closeModal()"
+          title="Cerrar"
+        >
+          <fa-icon [icon]="faXmark" />
+        </button>
+      </div>
+      <app-domain-form
+        [asModal]="true"
+        [editId]="editId()"
+        (modalClose)="onCreateClosed($event)"
+      />
+    </div>
+  </div>
+}
+
+@if (confirmDomain(); as d) {
+  <div class="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4" (click)="closeConfirm()">
+    <div
+      class="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl"
+      (click)="$event.stopPropagation()"
+    >
+      <span class="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-600">
+        <fa-icon [icon]="faTriangleExclamation" class="text-lg" />
+      </span>
+      <h3 class="m-0 mb-1 text-lg font-bold text-slate-900">¿Eliminar dominio?</h3>
+      <p class="m-0 mb-6 text-sm leading-relaxed text-gray-500">
+        Se eliminará el dominio
+        <span class="font-semibold text-gray-700">{{ d.name }}</span>
+        ({{ d.code }}). Esta acción no se puede deshacer.
+      </p>
+      <div class="flex justify-end gap-3">
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4.5 py-2.5 text-[13px] font-semibold text-gray-700 transition hover:bg-gray-50"
+          (click)="closeConfirm()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          (click)="confirmDelete()"
+          [disabled]="deleting()"
+        >
+          <fa-icon [icon]="faTrash" />
+          {{ deleting() ? 'Eliminando...' : 'Eliminar' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

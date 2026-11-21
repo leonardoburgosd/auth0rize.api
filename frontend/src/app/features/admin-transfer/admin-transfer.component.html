@@ -1,0 +1,152 @@
+@if (!embedded) {
+  <div class="mb-6 flex items-center gap-3">
+    <span class="flex h-10 w-10 items-center justify-center rounded-[10px] bg-teal-100 text-teal-600">
+      <fa-icon [icon]="faRightLeft" />
+    </span>
+    <div>
+      <h2 class="m-0 text-[22px] font-bold text-slate-900">Transferencia de Administrador</h2>
+      <p class="m-0 text-sm text-gray-500">Solicita y gestiona la transferencia de ownership</p>
+    </div>
+  </div>
+}
+
+<div [class]="embedded ? 'grid grid-cols-1 gap-4' : 'grid grid-cols-1 gap-5'">
+  @if (canInitiate) {
+    <div
+      [class]="
+        embedded
+          ? 'rounded-[10px] border border-gray-200 bg-white p-4'
+          : 'rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]'
+      "
+    >
+    <div class="mb-4 flex items-center gap-2">
+      <fa-icon [icon]="faPaperPlane" class="text-teal-500" />
+      <h3 class="m-0 text-base font-semibold text-slate-900">Solicitar Transferencia</h3>
+    </div>
+
+    @if (message()) {
+      <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        {{ message() }}
+      </div>
+    }
+    @if (error()) {
+      <div class="mb-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        {{ error() }}
+      </div>
+    }
+
+    <div class="flex flex-col gap-4">
+      <p class="m-0 text-[13px] leading-relaxed text-gray-500">
+        Solo el propietario del sistema puede iniciar una transferencia. El ownership se completará
+        cuando el usuario destino y el propietario confirmen el proceso.
+      </p>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-sm font-medium text-gray-700">Usuario Destino</label>
+        <select
+          [value]="selectedUserId() ?? ''"
+          [disabled]="loading()"
+          (change)="onTargetChange($any($event.target).value)"
+        >
+          <option value="">Seleccionar usuario...</option>
+          @for (u of users(); track u.id) {
+            <option [value]="u.id">{{ u.firstName }} {{ u.lastName }} ({{ u.email }})</option>
+          } @empty {
+            <option value="" disabled>No hay otros usuarios disponibles</option>
+          }
+        </select>
+      </div>
+      <button
+        type="button"
+        class="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        (click)="requestTransfer()"
+        [disabled]="loading() || !selectedUserId()"
+      >
+        <fa-icon [icon]="faPaperPlane" />
+        {{ loading() ? 'Solicitando...' : 'Solicitar Transferencia' }}
+      </button>
+    </div>
+    </div>
+  }
+
+  <div
+    [class]="
+      embedded
+        ? 'rounded-[10px] border border-gray-200 bg-white p-4'
+        : 'rounded-[10px] bg-white p-6 shadow-[0_1px_4px_rgba(0,0,0,0.06)]'
+    "
+  >
+    <div class="mb-4 flex items-center gap-2">
+      <fa-icon [icon]="faHourglassHalf" class="text-amber-500" />
+      <h3 class="m-0 text-base font-semibold text-slate-900">Transferencias Pendientes</h3>
+    </div>
+
+    @if (pendingTransfers().length === 0) {
+      <p class="m-0 p-6 text-center text-sm text-gray-400">No hay transferencias pendientes</p>
+    } @else {
+      <div class="flex flex-col gap-3">
+        @for (t of pendingTransfers(); track t.id) {
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-100 bg-gray-50 p-4"
+          >
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                <fa-icon [icon]="faRightLeft" class="text-teal-500" />
+                Transferencia #{{ shortId(t.id) }}
+              </span>
+              <span class="rounded-xl px-2.5 py-0.5 text-xs font-semibold" [class]="statusClass(t.status)">
+                {{ statusLabel(t.status) }}
+              </span>
+              <span class="text-xs text-gray-500">{{ t.requestedDate | date: 'medium' }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              @if (canConfirmOwner(t)) {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                  (click)="confirmOwner(t)"
+                  [disabled]="loading()"
+                >
+                  <fa-icon [icon]="faCircleCheck" />
+                  Confirmar como propietario
+                </button>
+              }
+              @if (canConfirmTarget(t)) {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                  (click)="confirmTarget(t)"
+                  [disabled]="loading()"
+                >
+                  <fa-icon [icon]="faCircleCheck" />
+                  Confirmar como destino
+                </button>
+              }
+              @if (canComplete(t)) {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
+                  (click)="complete(t)"
+                  [disabled]="loading()"
+                >
+                  <fa-icon [icon]="faCircleCheck" />
+                  Completar transferencia
+                </button>
+              }
+              @if (canCancel(t)) {
+                <button
+                  type="button"
+                  class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-none bg-red-50 px-3 py-1.5 text-xs font-medium text-red-800 hover:bg-red-100 disabled:opacity-60"
+                  (click)="cancel(t)"
+                  [disabled]="loading()"
+                >
+                  <fa-icon [icon]="faXmark" />
+                  Cancelar
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

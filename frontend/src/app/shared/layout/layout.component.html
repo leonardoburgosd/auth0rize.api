@@ -1,0 +1,181 @@
+<div class="flex min-h-screen overflow-x-hidden">
+  <aside
+    class="fixed inset-y-0 left-0 z-50 flex flex-col bg-slate-900 text-white transition-all duration-300 ease-in-out"
+    [class.w-[260px]]="!collapsed()"
+    [class.w-16]="collapsed()"
+  >
+    <div class="border-b border-slate-700 p-4">
+      <div
+        class="flex items-center"
+        [class.justify-between]="!collapsed()"
+        [class.justify-center]="collapsed()"
+      >
+        @if (!collapsed()) {
+          <div class="flex items-center">
+            <img src="/icon.png" alt="Auth0rize" class="mr-2 h-8 w-8" />
+            <h2 class="text-l font-bold text-teal-400">[Auth0rize]</h2>
+          </div>
+        }
+        <button
+          type="button"
+          class="rounded-lg p-2 transition-colors hover:bg-slate-800"
+          (click)="toggleSidebar()"
+          [title]="collapsed() ? 'Abrir menú' : 'Cerrar menú'"
+        >
+          <fa-icon [icon]="collapsed() ? faBars : faXmark" />
+        </button>
+      </div>
+    </div>
+
+    <nav class="flex-1 p-4">
+      <ul class="space-y-2">
+        @for (item of navItems; track item.label) {
+          <li>
+            @if (item.children?.length) {
+              <button
+                type="button"
+                class="group relative flex w-full cursor-pointer items-center rounded-lg text-left text-gray-300 transition-colors hover:bg-slate-800 hover:text-white"
+                [class.p-3]="!collapsed()"
+                [class.h-8]="collapsed()"
+                [class.justify-center]="collapsed()"
+                [class.bg-teal-500]="isServicesActive() && collapsed()"
+                [class.text-white]="isServicesActive()"
+                [class.bg-slate-800]="servicesOpen() && !collapsed()"
+                (click)="toggleServices()"
+                [title]="collapsed() ? item.label : ''"
+              >
+                <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center leading-none text-[17px]">
+                  <fa-icon [icon]="item.icon" />
+                </span>
+                @if (!collapsed()) {
+                  <span class="ml-3 font-medium">{{ item.label }}</span>
+                  <fa-icon
+                    [icon]="faChevronDown"
+                    class="ml-auto w-3 text-gray-400 transition-transform"
+                    [class.rotate-180]="servicesOpen()"
+                  />
+                }
+                @if (collapsed()) {
+                  <span
+                    class="pointer-events-none absolute left-[52px] z-50 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-sm text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100"
+                  >
+                    {{ item.label }}
+                  </span>
+                }
+              </button>
+
+              @if (servicesOpen() && !collapsed()) {
+                <ul class="ml-2 mt-1 space-y-1 border-l border-slate-700 pl-3">
+                  @for (child of item.children; track child.label) {
+                    <li>
+                      <a
+                        class="group flex cursor-pointer items-center rounded-lg p-2 text-sm text-gray-400 transition-colors hover:bg-slate-800 hover:text-white"
+                        [routerLink]="child.path"
+                        routerLinkActive="!bg-teal-500 !text-white"
+                      >
+                        <span class="flex h-4 w-4 flex-shrink-0 items-center justify-center leading-none text-[14px]">
+                          <fa-icon [icon]="child.icon" />
+                        </span>
+                        <span class="ml-2.5 font-medium">{{ child.label }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              }
+            } @else {
+              <a
+                class="group relative flex cursor-pointer items-center rounded-lg transition-colors text-gray-300 hover:bg-slate-800 hover:text-white"
+                [class.p-3]="!collapsed()"
+                [class.h-8]="collapsed()"
+                [class.justify-center]="collapsed()"
+                [routerLink]="item.path"
+                routerLinkActive="!bg-teal-500 !text-white"
+              >
+                <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center leading-none text-[17px]">
+                  <fa-icon [icon]="item.icon" />
+                </span>
+                @if (!collapsed()) {
+                  <span class="ml-3 font-medium">{{ item.label }}</span>
+                }
+                @if (collapsed()) {
+                  <span
+                    class="pointer-events-none absolute left-[52px] z-50 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-sm text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100"
+                  >
+                    {{ item.label }}
+                  </span>
+                }
+              </a>
+            }
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <div class="relative border-t border-slate-700 p-4">
+      <div
+        class="flex cursor-pointer items-center"
+        [class.justify-center]="collapsed()"
+        (click)="toggleUserMenu()"
+      >
+        <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-teal-500">
+          <fa-icon [icon]="faUser" class="w-4 text-white" />
+        </div>
+        @if (!collapsed()) {
+          <div class="ml-3 flex-1">
+            <p class="text-sm font-medium">{{ user()?.firstName || user()?.userName }}</p>
+            <p class="text-xs text-gray-400">{{ user()?.email }}</p>
+          </div>
+          <fa-icon
+            [icon]="faChevronDown"
+            class="w-4 text-gray-400 transition-transform"
+            [class.rotate-180]="userMenuOpen()"
+          />
+        }
+      </div>
+
+      @if (userMenuOpen()) {
+        <ul
+          class="mt-2 cursor-pointer rounded-md py-2 text-sm text-white"
+          [class.ml-11]="collapsed()"
+          [class.ml-0]="!collapsed()"
+        >
+          <li class="cursor-pointer px-4 py-2 hover:text-slate-400" routerLink="/profile" (click)="closeUserMenu()">
+            Configuración
+          </li>
+          <li class="cursor-pointer px-4 py-2 hover:text-slate-400" (click)="logout()">Cerrar sesión</li>
+        </ul>
+      }
+    </div>
+  </aside>
+
+  <div
+    class="flex min-h-screen flex-1 flex-col overflow-x-hidden transition-[margin] duration-300 ease-in-out"
+    [class.ml-16]="collapsed()"
+    [class.ml-[260px]]="!collapsed()"
+  >
+    <header class="sticky top-0 z-40 flex items-center justify-between border-b border-gray-200 bg-white px-7 py-3">
+      <div class="flex items-center"></div>
+      <div class="ml-auto flex items-center gap-4.5">
+        <div class="relative flex items-center">
+          <fa-icon [icon]="faMagnifyingGlass" class="pointer-events-none absolute left-3 text-sm text-gray-400" />
+          <input
+            type="search"
+            class="w-[260px] appearance-none rounded-lg border border-[#dfe3e8] bg-white py-2.25 pl-9.5 pr-3.5 text-[13px] text-gray-800 outline-none transition focus:border-[#4c6ef5] focus:shadow-[0_0_0_3px_rgba(76,110,245,0.12)] [&::-webkit-search-cancel-button]:hidden"
+            placeholder="Buscar..."
+            aria-label="Buscar"
+          />
+        </div>
+        <button type="button" class="relative p-1.5" title="Notificaciones">
+          <fa-icon [icon]="faBell" class="text-xl text-gray-600" />
+          <span
+            class="absolute -right-0.5 -top-0.5 box-content flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white"
+            >3</span
+          >
+        </button>
+      </div>
+    </header>
+    <main class="flex-1 bg-[#f3f4f6] p-7 px-8">
+      <router-outlet />
+    </main>
+  </div>
+</div>
