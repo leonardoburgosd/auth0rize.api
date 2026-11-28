@@ -1,0 +1,15 @@
+Ok, te voy a poner casos o flujos que pense y me indicas si estos casos cumpliria con lo que tengo en mi base de datos 
+
+1. Este sistema puede ser desplegado por cualquier persona para integrarlo a su(s) aplicativos creados bajo un dominio con o sin subdominio.
+2. El primer usuario creado tiene que ser el que administre todo por defecto y esta obligado a configurar los dos factores de autenticacion y el correo con el que se registre sin excepcion.
+3. No es posible que este primer usuario se elimine o deshabilite si en caso hay algun otro usuario registrado, debe traspasar todas las capacidades e informacion a otro usuario antes de poder ser eliminado.
+4. Este primer usuario y el que va a convertirse en el administrador de todo tienen que validarse reconociendo que va a haber un traspaso de rol.
+5. Este primer usuario puede crear otros usuarios tipo administrador.
+6. Este primer usuario puede crear otros usuarios tipo superadministrador.
+7. El superadministrador tiene muchos mas privilegios que un administrador, por ejemplo un administrador no puede crear otros superadministrador ni tampoco gestionar grupos de usuarios a los que no se le dio acceso.
+8. Si yo tengo mas un negocio, puedo solicitar que los usuarios de un negocio puedan tambien tener acceso a la plataforma del otro negocio con algun tipo de limites de acceso o sin limites de acceso.
+9. Siempre habra un diseño predeterminado del login que se cree para integrar en la aplicación un negocio, pero tengo que tener la posibilidad de modificar su diseño (excepto la cantidad de inputs o botones que tenga dicho formulario).
+10. Un usuario no debe tener la posibilidad de acceder de ninguna forma al panel administrativo de usuarios.
+11. Los correos de los usuarios no tienen porque estar limitados por su dominio, este panel administrativo no gestiona la autenticidad de los correos pero si solicita la confirmación cuando un usuario nuevo es creado.
+12. Cualquier usuario puede habilitar el segundo factor de autenticacion.
+13. Solo el o los superadministradores pueden tener acceso a cada login configurado para cada negocio existente, los administradores solo para los dominios a los que fueron asignados, sin embargo también deber haber forma de poder quitarles el acceso (solo indicado por el superadministrador) a dichos aplicativos creados para los negocios y que solo puedan acceder al panel administrativo de usuarios.
