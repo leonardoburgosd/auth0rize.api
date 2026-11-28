@@ -1,43 +1,61 @@
-# Auth0rize.Sso - Identity Provider / SSO API
+# Auth0rize - Identity Provider / SSO API
 
 ## Overview
 
-Auth0rize.Sso is a centralized Single Sign-On (SSO) and identity provider system built with .NET 8. It provides authentication, authorization, user management, and OAuth 2.0 / OpenID Connect capabilities. The API is designed to be deployed independently and integrated with any frontend application (Angular, React, Ionic, etc.).
+Auth0rize is a centralized Single Sign-On (SSO) and identity provider system built with .NET 8, with an Angular 21 administrative dashboard. It provides authentication, authorization, user management, per-application access control, and OAuth 2.0 / OpenID Connect capabilities. The API is designed to be deployed independently and integrated with any frontend application (Angular, React, Ionic, etc.).
+
+The **Auth0rize Dashboard** (`client_id = auth0rize-dashboard`) is the administration panel. Only users of type `ADMIN` or `SUPERADMIN` may authenticate there. Standard users (`USER`) sign in through the SSO of the business applications assigned to them.
 
 ## Architecture
 
 The solution follows Clean Architecture with clear separation of concerns:
 
 ```
-src/
-  Auth0rize.Sso.Api/            # Presentation layer
-    Controllers/            # API endpoints
-    Middleware/              # Request pipeline components
-    Filters/                # Action/result filters
-    Configuration/          # Service registration, JWT, CORS setup
-  Auth0rize.Sso.Application/     # Business logic layer
-    Commands/               # Write operations (CQRS)
-    Queries/                # Read operations (CQRS)
-    DTOs/                   # Request/Response models
-    Validators/             # FluentValidation validators
-    Services/               # Application service implementations
-    Interfaces/             # Service contracts
-    Mapping/                # Object mapping profiles
-  Auth0rize.Sso.Domain/          # Domain layer
-    Entities/               # Domain entities
-    Enums/                  # Enumeration types
-    ValueObjects/           # Value objects (PaginationParams, etc.)
-    Exceptions/             # Domain exceptions
-    Rules/                  # Business rules
-  Auth0rize.Sso.Infrastructure/  # Infrastructure layer
-    Data/                   # Dapper repositories, SQL queries
-    Auth/                   # JWT token generation, authentication
-    MFA/                    # TOTP multi-factor authentication
-    Cryptography/           # AES-256 encryption, BCrypt
-    Email/                  # Email sending (MailKit)
-    OIDC/                   # OpenID Connect implementation
-    Audit/                  # Audit event logging
-    Security/               # Security utilities
+backend/
+  Auth0rize.sln
+  auth0rize.api/                 # Presentation layer (ASP.NET Core Web API)
+    Controllers/                 # API endpoints
+    Middleware/                  # Request pipeline components
+    Filters/                     # Action/result filters
+    Configuration/               # Service registration, JWT, CORS, Swagger
+    appsettings.json             # Base configuration
+    appsettings.Development.json # Local development overrides
+  auth0rize.Application/         # Business logic layer
+    Commands/                    # Write operations (CQRS)
+    Queries/                     # Read operations (CQRS)
+    DTOs/                        # Request/Response models
+    Validators/                  # FluentValidation validators
+    Services/                    # Application service implementations
+    Interfaces/                  # Service contracts
+    Security/                    # Permission catalog and authorization helpers
+    Mapping/                     # Object mapping profiles
+  auth0rize.Domain/              # Domain layer
+    Entities/                    # Domain entities
+    Enums/                       # Enumeration types
+    ValueObjects/                # Value objects (PaginationParams, etc.)
+    Exceptions/                  # Domain exceptions
+    Rules/                       # Business rules
+  auth0rize.Infrastructure/      # Infrastructure layer
+    Data/                        # Dapper repositories, SQL queries
+    Auth/                        # JWT token generation, authentication
+    MFA/                         # TOTP multi-factor authentication
+    Cryptography/                # AES-256 encryption, BCrypt
+    Email/                       # Email sending (MailKit)
+    OIDC/                        # OpenID Connect implementation
+    Audit/                       # Audit event logging
+    Security/                    # Security utilities
+    Storage/                     # File/asset storage providers
+    AI/                          # AI provider integration
+  auth0rize.Tests/               # Unit tests
+  sql/                           # Stored procedures and migrations
+  db.sql                         # Full schema and seed data
+  docker-compose.yml             # PostgreSQL + API containers
+
+frontend/                        # Angular 21 admin dashboard (Auth0rize Dashboard)
+  src/app/
+    core/                        # Guards, interceptors, services, models
+    features/                    # Auth, dashboard, users, applications, activity...
+    shared/                      # Reusable UI components
 ```
 
 ## Tech Stack
@@ -47,7 +65,8 @@ src/
 | Runtime | .NET 8 |
 | Framework | ASP.NET Core Web API |
 | Language | C# |
-| Database | PostgreSQL 14+ |
+| Frontend | Angular 21 + Tailwind CSS |
+| Database | PostgreSQL 14+ (Docker image: 16) |
 | ORM | Dapper (NO Entity Framework) |
 | DB Driver | Npgsql |
 | Authentication | JWT (HMAC-SHA256) |
@@ -67,41 +86,66 @@ src/
 ## Prerequisites
 
 - [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [PostgreSQL 14+](https://www.postgresql.org/download/)
+- [PostgreSQL 14+](https://www.postgresql.org/download/) (the Docker setup uses PostgreSQL 16)
+- [Node.js 20+](https://nodejs.org/) and npm (for the Angular dashboard)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (optional, recommended for local development)
 - SMTP server for email delivery (e.g., Gmail, SendGrid, Mailgun)
 
 ## Database Setup
 
+### Option A - Docker (recommended)
+
+The `backend/docker-compose.yml` file starts PostgreSQL 16 and the API. The database is initialized automatically with `backend/db.sql` and `backend/sql/stored_procedures.sql` the first time the volume is created.
+
+```bash
+docker compose -f backend/docker-compose.yml up -d --build
+```
+
+- PostgreSQL: `localhost:5433`, database `auth0rize_sso`, user `auth0rize`
+- API: `http://localhost:5000`
+
+The schema scripts run only when the `auth0rize-pgdata` volume is created for the first time. To recreate the database from scratch (destructive), run `docker compose -f backend/docker-compose.yml down -v` and start the stack again.
+
+### Option B - Manual PostgreSQL
+
+The commands below assume the Docker defaults (port `5433`, user `auth0rize`). If you use a local PostgreSQL on the default port `5432`, create the `auth0rize` role or adjust the credentials, and update `ConnectionStrings__Default` accordingly.
+
 1. Create the PostgreSQL database:
 
 ```sql
-CREATE DATABASE cens_sso;
+CREATE DATABASE auth0rize_sso;
 ```
 
-2. Run the schema and seed script:
+2. Run the schema and seed script (from the `backend/` directory):
 
 ```bash
-psql -U postgres -d cens_sso -f db.sql
+psql -U auth0rize -p 5433 -d auth0rize_sso -f db.sql
 ```
 
-3. Run stored procedures (if applicable):
+3. Run stored procedures:
 
 ```bash
-psql -U postgres -d cens_sso -f sql/stored_procedures.sql
+psql -U auth0rize -p 5433 -d auth0rize_sso -f sql/stored_procedures.sql
+```
+
+4. For existing databases, apply the incremental migrations in order:
+
+```bash
+psql -U auth0rize -p 5433 -d auth0rize_sso -f sql/migrations/001_user_application_scope.sql
 ```
 
 ## Configuration
 
-All configuration lives in `src/Auth0rize.Sso.Api/appsettings.json`:
+All configuration lives in `backend/auth0rize.api/appsettings.json` (with local overrides in `appsettings.Development.json`):
 
 ```json
 {
   "ConnectionStrings": {
-    "Default": "Host=localhost;Port=5432;Database=cens_sso;Username=postgres;Password=postgres"
+    "Default": "Host=localhost;Port=5433;Database=auth0rize_sso;Username=auth0rize;Password=Auth0rize_2026!"
   },
   "Jwt": {
-    "Issuer": "Auth0rize.Sso",
-    "Audience": "Auth0rize.Sso.Api",
+    "Issuer": "Auth0rize",
+    "Audience": "Auth0rize.Api",
     "SigningKey": "YOUR_SECRET_KEY_HERE_MINIMUM_32_CHARACTERS_LONG!!",
     "ExpirationMinutes": 60,
     "RefreshExpirationDays": 30
@@ -109,12 +153,15 @@ All configuration lives in `src/Auth0rize.Sso.Api/appsettings.json`:
   "Encryption": {
     "Key": "YOUR_ENCRYPTION_KEY_HERE_32_CHARS!"
   },
+  "Frontend": {
+    "BaseUrl": "http://localhost:4200"
+  },
   "Email": {
     "Host": "smtp.gmail.com",
     "Port": 587,
     "Username": "",
     "Password": "",
-    "FromAddress": "noreply@cens.com"
+    "FromAddress": "noreply@auth0rize.com"
   },
   "Serilog": { ... },
   "RateLimiting": {
@@ -143,6 +190,7 @@ All secrets must be provided via environment variables (never commit secrets):
 | `Jwt__Issuer` | JWT issuer |
 | `Jwt__Audience` | JWT audience |
 | `Encryption__Key` | AES-256 encryption key (32 chars) |
+| `Frontend__BaseUrl` | Dashboard base URL used in emails/redirects |
 | `Email__Host` | SMTP host |
 | `Email__Port` | SMTP port |
 | `Email__Username` | SMTP username |
@@ -151,15 +199,37 @@ All secrets must be provided via environment variables (never commit secrets):
 
 ## Running
 
+### With Docker (API + database)
+
 ```bash
-dotnet restore
-dotnet build
-dotnet run --project src/Auth0rize.Sso.Api
+docker compose -f backend/docker-compose.yml up -d --build
 ```
 
-The API will start at `https://localhost:5001` (or `http://localhost:5000`).
+### Locally with the .NET SDK
 
-Swagger UI is available at `/swagger`.
+```bash
+dotnet restore backend/Auth0rize.sln
+dotnet build backend/Auth0rize.sln
+dotnet run --project backend/auth0rize.api
+```
+
+The API will start at `http://localhost:5000` (or `https://localhost:5001` if HTTPS is configured).
+
+Swagger UI is available at `http://localhost:5000/swagger`.
+
+## Frontend (Auth0rize Dashboard)
+
+The administrative dashboard is an Angular 21 application located in `frontend/`.
+
+```bash
+cd frontend
+npm install
+npm start -- --host 0.0.0.0 --port 4200
+```
+
+The dashboard is available at `http://localhost:4200`. It expects the API at `http://localhost:5000` (see `frontend/proxy.conf.json` and `frontend/src/app/environments/environment.ts`).
+
+Only `ADMIN` and `SUPERADMIN` users can sign in to the dashboard. `USER` accounts authenticate through the SSO of their assigned business applications.
 
 ## API Endpoints
 
@@ -169,12 +239,16 @@ Swagger UI is available at `/swagger`.
 |--------|----------|-------------|
 | GET | `/api/v1/setup/status` | Check if system is initialized |
 | POST | `/api/v1/setup/initialize` | Initialize the system (first admin) |
+| POST | `/api/v1/setup/verify-link` | Verify the setup link |
+| POST | `/api/v1/setup/confirm-mfa` | Confirm MFA during setup |
 
 ### Authentication
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
+| POST | `/api/v1/auth/identify` | Identify user (step 1 of the two-step login) |
 | POST | `/api/v1/auth/login` | User login |
+| POST | `/api/v1/auth/login/mfa` | Complete login with TOTP code |
 | POST | `/api/v1/auth/register` | User registration |
 | POST | `/api/v1/auth/confirm-email` | Confirm email address |
 | POST | `/api/v1/auth/resend-confirmation` | Resend confirmation email |
@@ -184,6 +258,8 @@ Swagger UI is available at `/swagger`.
 | POST | `/api/v1/auth/refresh-token` | Refresh access token |
 | POST | `/api/v1/auth/revoke-token` | Revoke a token |
 | POST | `/api/v1/auth/introspect` | Introspect a token |
+| GET | `/api/v1/auth/sessions` | List the authenticated user's sessions |
+| DELETE | `/api/v1/auth/sessions/{sessionId}` | Revoke one of the authenticated user's sessions |
 
 ### Sessions
 
@@ -208,6 +284,7 @@ Swagger UI is available at `/swagger`.
 |--------|----------|-------------|
 | GET | `/api/v1/user` | List users (paginated) |
 | GET | `/api/v1/user/{id}` | Get user by ID |
+| GET | `/api/v1/user/{id}/applications` | Get user application assignments |
 | POST | `/api/v1/user` | Create user |
 | PUT | `/api/v1/user/{id}` | Update user |
 | PATCH | `/api/v1/user/{id}/enable` | Enable user |
@@ -343,6 +420,7 @@ Swagger UI is available at `/swagger`.
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/api/v1/audit/authentication` | Authentication events (paginated, filterable) |
+| GET | `/api/v1/audit/authentication/dashboard` | Recent activity for the dashboard |
 | GET | `/api/v1/audit/administrative` | Administrative events (paginated, filterable) |
 
 ### Health
@@ -358,9 +436,10 @@ Swagger UI is available at `/swagger`.
 1. **First User = SystemOwner** - The first user to register becomes the `SystemOwner` (SUPERADMIN) role.
 2. **SystemOwner must confirm email and setup MFA** - Email confirmation and MFA setup are mandatory before the SystemOwner can access the system.
 3. **SystemOwner cannot be deleted without transfer** - Ownership must be formally transferred to another administrator before the current SystemOwner can be removed.
-4. **Admin is domain-scoped** - Administrators operate within their assigned domains. Authorization is enforced at the backend level.
-5. **Separate admin vs application access** - The system distinguishes between admin panel access and application-level SSO access.
-6. **Refresh token rotation** - Refresh tokens are rotated on each use. Token reuse is detected and all related tokens are revoked.
+4. **Application-scoped access** - `security.UserApplication` is the source of truth for access. A `USER` can only authenticate through the SSO of the business applications assigned to them; users without assigned applications have no access. Superadministrators bypass this check.
+5. **Separate panel vs application access** - Only `ADMIN` and `SUPERADMIN` users can authenticate in the Auth0rize Dashboard (`client_id = auth0rize-dashboard`). Standard users must sign in from an assigned business application.
+6. **Application administrators** - An assignment with `UserApplication.RoleId = APPLICATION_ADMIN` makes that user an administrator of the application. Application admins only see and manage `USER` accounts that share at least one application they administer. Only a superadministrator can grant or revoke the application-admin role.
+7. **Refresh token rotation** - Refresh tokens are rotated on each use. Token reuse is detected and all related tokens are revoked.
 
 ## Security Features
 
