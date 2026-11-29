@@ -15,8 +15,13 @@ DO $$
 BEGIN
     IF NOT EXISTS (
         SELECT 1
-        FROM pg_constraint
-        WHERE conname = 'FK_UserApplication_Role'
+        FROM pg_constraint c
+        JOIN pg_class t ON t.oid = c.conrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE n.nspname = 'security'
+          AND lower(t.relname) = 'userapplication'
+          AND c.contype = 'f'
+          AND c.confrelid = 'security.role'::regclass
     ) THEN
         ALTER TABLE security.UserApplication
             ADD CONSTRAINT FK_UserApplication_Role
