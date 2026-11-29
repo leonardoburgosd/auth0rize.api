@@ -1,0 +1,4 @@
+# Keep shell scripts and the Dockerfile LF-only so they work both on Windows
+# checkouts and inside the Linux build/deploy environments.
+*.sh        text eol=lf
+Dockerfile  text eol=lf

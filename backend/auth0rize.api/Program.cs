@@ -1,6 +1,7 @@
 using Auth0rize.Api.Configuration;
 using Auth0rize.Api.Filters;
 using Auth0rize.Api.Middleware;
+using Auth0rize.Application.Services;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Serilog;
@@ -18,6 +19,7 @@ Log.Logger = new LoggerConfiguration()
 try
 {
     builder.Host.UseSerilog();
+    DatabaseConfiguration.ApplyDatabaseUrl(builder.Configuration);
 
     builder.Services.AddControllers(options =>
     {
@@ -35,6 +37,13 @@ try
     builder.Services.AddHealthChecks(builder.Configuration);
 
     var app = builder.Build();
+
+    if (app.Configuration.GetValue<bool>("Demo:Enabled"))
+    {
+        using var demoScope = app.Services.CreateScope();
+        await demoScope.ServiceProvider.GetRequiredService<DemoDataSeeder>().SeedAsync();
+        app.Logger.LogWarning("Demo mode enabled: demo accounts are seeded (see README).");
+    }
 
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseMiddleware<RequestLoggingMiddleware>();
