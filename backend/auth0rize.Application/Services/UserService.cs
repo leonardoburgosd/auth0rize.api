@@ -7,6 +7,7 @@ using Auth0rize.Domain.ValueObjects;
 using Auth0rize.Infrastructure.Audit;
 using Auth0rize.Infrastructure.Data;
 using Auth0rize.Infrastructure.Security;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Dapper;
 using Npgsql;
@@ -19,6 +20,7 @@ public sealed class UserService : IUserService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IAuditService _auditService;
     private readonly IApplicationAccessService _applicationAccess;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<UserService> _logger;
 
     public UserService(
@@ -26,14 +28,26 @@ public sealed class UserService : IUserService
         IPasswordHasher passwordHasher,
         IAuditService auditService,
         IApplicationAccessService applicationAccess,
+        IConfiguration configuration,
         ILogger<UserService> logger)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _auditService = auditService;
         _applicationAccess = applicationAccess;
+        _configuration = configuration;
         _logger = logger;
     }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
+
+    private static bool IsDemoUser(User user) =>
+        string.Equals(user.Email, "admin@demo.auth0rize.com", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.Email, "admin.portal@demo.auth0rize.com", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.Email, "user.portal@demo.auth0rize.com", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.UserName, "admin", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.UserName, "admin.portal", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(user.UserName, "user.portal", StringComparison.OrdinalIgnoreCase);
 
     public Task<UserResponse> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
         GetByIdInternalAsync(id, null, cancellationToken);
@@ -243,6 +257,9 @@ public sealed class UserService : IUserService
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = id });
         if (user is null) throw new NotFoundException("User", id);
 
+        if (IsDemoMode())
+            throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         var isSuperAdmin = await _applicationAccess.IsSuperAdminAsync(performedByUserId, cancellationToken);
         await EnsureCanManageUserAsync(connection, performedByUserId, user, isSuperAdmin);
 
@@ -323,6 +340,8 @@ public sealed class UserService : IUserService
 
     public async Task DeleteAsync(long id, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La eliminación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = id });
         if (user is null) throw new NotFoundException("User", id);
@@ -334,6 +353,8 @@ public sealed class UserService : IUserService
 
     public async Task DisableAsync(long id, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = id });
         if (user is null) throw new NotFoundException("User", id);
@@ -345,6 +366,8 @@ public sealed class UserService : IUserService
 
     public async Task EnableAsync(long id, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = id });
         if (user is null) throw new NotFoundException("User", id);
@@ -355,6 +378,8 @@ public sealed class UserService : IUserService
 
     public async Task AssignRoleAsync(AssignRoleRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = request.UserId });
         if (user is null) throw new NotFoundException("User", request.UserId);
@@ -369,6 +394,8 @@ public sealed class UserService : IUserService
 
     public async Task RemoveRoleAsync(long userId, short roleId, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = userId });
         if (user is null) throw new NotFoundException("User", userId);
@@ -378,6 +405,8 @@ public sealed class UserService : IUserService
 
     public async Task AssignDomainAsync(AssignDomainRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = request.UserId });
         if (user is null) throw new NotFoundException("User", request.UserId);
@@ -391,6 +420,8 @@ public sealed class UserService : IUserService
 
     public async Task RemoveDomainAsync(long userId, long domainId, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = userId });
         if (user is null) throw new NotFoundException("User", userId);
@@ -400,6 +431,8 @@ public sealed class UserService : IUserService
 
     public async Task AssignCompanyAsync(AssignCompanyRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = request.UserId });
         if (user is null) throw new NotFoundException("User", request.UserId);
@@ -414,6 +447,8 @@ public sealed class UserService : IUserService
 
     public async Task RemoveCompanyAsync(long userId, long companyId, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = userId });
         if (user is null) throw new NotFoundException("User", userId);
@@ -423,6 +458,8 @@ public sealed class UserService : IUserService
 
     public async Task AssignApplicationAsync(AssignApplicationRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = request.UserId });
         if (user is null) throw new NotFoundException("User", request.UserId);
@@ -459,6 +496,8 @@ public sealed class UserService : IUserService
 
     public async Task RemoveApplicationAsync(long userId, long applicationId, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de usuarios está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var user = await connection.QuerySingleOrDefaultAsync<User>("SELECT * FROM security.user WHERE id = @Id AND isdeleted = false", new { Id = userId });
         if (user is null) throw new NotFoundException("User", userId);

@@ -6,13 +6,21 @@ using Auth0rize.Domain.Exceptions;
 using Auth0rize.Domain.ValueObjects;
 using Auth0rize.Infrastructure.Data;
 using Dapper;
+using Microsoft.Extensions.Configuration;
 
 namespace Auth0rize.Application.Services;
 
 public sealed class CompanyService : ICompanyService
 {
     private readonly IPostgresConnectionFactory _db;
-    public CompanyService(IPostgresConnectionFactory db) { _db = db; }
+    private readonly IConfiguration _configuration;
+    public CompanyService(IPostgresConnectionFactory db, IConfiguration configuration)
+    {
+        _db = db;
+        _configuration = configuration;
+    }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     public async Task<CompanyResponse> GetByIdAsync(long id, CancellationToken cancellationToken = default)
     {
@@ -48,6 +56,8 @@ public sealed class CompanyService : ICompanyService
 
     public async Task<CompanyResponse> UpdateAsync(long id, UpdateCompanyRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de empresas está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var company = await connection.QuerySingleOrDefaultAsync<Company>("SELECT * FROM organization.company WHERE id = @Id AND isdeleted = false", new { Id = id });
         if (company is null) throw new NotFoundException("Company", id);
@@ -57,6 +67,8 @@ public sealed class CompanyService : ICompanyService
 
     public async Task DeleteAsync(long id, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La eliminación de empresas está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var affected = await connection.ExecuteAsync("UPDATE organization.company SET isdeleted = true WHERE id = @Id", new { Id = id });
         if (affected == 0) throw new NotFoundException("Company", id);
