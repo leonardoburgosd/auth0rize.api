@@ -7,14 +7,22 @@ using Auth0rize.Domain.ValueObjects;
 using Auth0rize.Infrastructure.Data;
 using Auth0rize.Infrastructure.Data.Queries;
 using Dapper;
+using Microsoft.Extensions.Configuration;
 
 namespace Auth0rize.Application.Services;
 
 public sealed class DomainService : IDomainService
 {
     private readonly IPostgresConnectionFactory _db;
+    private readonly IConfiguration _configuration;
 
-    public DomainService(IPostgresConnectionFactory db) { _db = db; }
+    public DomainService(IPostgresConnectionFactory db, IConfiguration configuration)
+    {
+        _db = db;
+        _configuration = configuration;
+    }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     public async Task<DomainResponse> GetByIdAsync(long id, CancellationToken cancellationToken = default)
     {
@@ -84,6 +92,8 @@ public sealed class DomainService : IDomainService
 
     public async Task<DomainResponse> UpdateAsync(long id, UpdateDomainRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de dominios está deshabilitada en modo demo.");
+
         using var c = _db.CreateConnection(); using var t = c.BeginTransaction();
         try
         {
@@ -100,6 +110,8 @@ public sealed class DomainService : IDomainService
 
     public async Task DeleteAsync(long id, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La eliminación de dominios está deshabilitada en modo demo.");
+
         using var c = _db.CreateConnection(); using var t = c.BeginTransaction();
         try
         {

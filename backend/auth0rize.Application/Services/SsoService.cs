@@ -4,6 +4,7 @@ using Auth0rize.Application.Interfaces;
 using Auth0rize.Application.Mapping;
 using Auth0rize.Domain.Exceptions;
 using Auth0rize.Infrastructure.Data;
+using Microsoft.Extensions.Configuration;
 using Auth0rize.Infrastructure.Data.Queries;
 using Dapper;
 
@@ -12,8 +13,15 @@ namespace Auth0rize.Application.Services;
 public sealed class SsoService : ISsoService
 {
     private readonly IPostgresConnectionFactory _db;
+    private readonly IConfiguration _configuration;
 
-    public SsoService(IPostgresConnectionFactory db) { _db = db; }
+    public SsoService(IPostgresConnectionFactory db, IConfiguration configuration)
+    {
+        _db = db;
+        _configuration = configuration;
+    }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     public async Task<SsoPageResponse> GetPageByIdAsync(long id, CancellationToken ct = default)
     {
@@ -140,6 +148,8 @@ public sealed class SsoService : ISsoService
 
     public async Task<SsoTemplateResponse> CreateTemplateAsync(CreateSsoTemplateRequest request, long performedByUserId, CancellationToken ct = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La creación de plantillas SSO está deshabilitada en modo demo.");
+
         using var c = _db.CreateConnection();
         using var t = c.BeginTransaction();
         try
@@ -189,6 +199,8 @@ public sealed class SsoService : ISsoService
 
     public async Task<SsoTemplateResponse> UpdateTemplateAsync(long id, UpdateSsoTemplateRequest request, long performedByUserId, CancellationToken ct = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de plantillas SSO está deshabilitada en modo demo (solo vista previa).");
+
         using var c = _db.CreateConnection();
         using var t = c.BeginTransaction();
         try
@@ -240,6 +252,8 @@ public sealed class SsoService : ISsoService
 
     public async Task DeleteTemplateAsync(long id, long performedByUserId, CancellationToken ct = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La eliminación de plantillas SSO está deshabilitada en modo demo.");
+
         using var c = _db.CreateConnection();
         using var t = c.BeginTransaction();
         try

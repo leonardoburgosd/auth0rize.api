@@ -7,6 +7,7 @@ using Auth0rize.Domain.ValueObjects;
 using Auth0rize.Infrastructure.Data;
 using Auth0rize.Infrastructure.Security;
 using Dapper;
+using Microsoft.Extensions.Configuration;
 
 namespace Auth0rize.Application.Services;
 
@@ -15,13 +16,17 @@ public sealed class ApplicationService : IApplicationService
     private readonly IPostgresConnectionFactory _db;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IApplicationAccessService _applicationAccess;
+    private readonly IConfiguration _configuration;
 
-    public ApplicationService(IPostgresConnectionFactory db, IPasswordHasher passwordHasher, IApplicationAccessService applicationAccess)
+    public ApplicationService(IPostgresConnectionFactory db, IPasswordHasher passwordHasher, IApplicationAccessService applicationAccess, IConfiguration configuration)
     {
         _db = db;
         _passwordHasher = passwordHasher;
         _applicationAccess = applicationAccess;
+        _configuration = configuration;
     }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     public Task<ApplicationResponse> GetByIdAsync(long id, CancellationToken cancellationToken = default) =>
         GetByIdInternalAsync(id, null, cancellationToken);
@@ -161,6 +166,8 @@ public sealed class ApplicationService : IApplicationService
 
     public async Task<ApplicationResponse> UpdateAsync(long id, UpdateApplicationRequest request, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var app = await connection.QuerySingleOrDefaultAsync<Domain.Entities.Application>("SELECT * FROM application.application WHERE id = @Id AND isdeleted = false", new { Id = id });
         if (app is null) throw new NotFoundException("Application", id);
@@ -178,6 +185,8 @@ public sealed class ApplicationService : IApplicationService
 
     public async Task DeleteAsync(long id, long performedByUserId, string? ipAddress = null, string? userAgent = null, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La eliminación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         var affected = await connection.ExecuteAsync("UPDATE application.application SET isdeleted = true WHERE id = @Id", new { Id = id });
         if (affected == 0) throw new NotFoundException("Application", id);
@@ -185,6 +194,8 @@ public sealed class ApplicationService : IApplicationService
 
     public async Task<RedirectUriResponse> AddRedirectUriAsync(CreateRedirectUriRequest request, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("INSERT INTO application.applicationredirecturi (applicationid, redirecturi, isactive) VALUES (@ApplicationId, @RedirectUri, true)", new { request.ApplicationId, request.RedirectUri });
         var created = await connection.QuerySingleOrDefaultAsync<ApplicationRedirectUri>("SELECT * FROM application.applicationredirecturi WHERE applicationid = @ApplicationId AND redirecturi = @RedirectUri ORDER BY id DESC LIMIT 1", new { request.ApplicationId, request.RedirectUri });
@@ -193,12 +204,16 @@ public sealed class ApplicationService : IApplicationService
 
     public async Task RemoveRedirectUriAsync(long redirectUriId, long applicationId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("DELETE FROM application.applicationredirecturi WHERE id = @Id AND applicationid = @ApplicationId", new { Id = redirectUriId, ApplicationId = applicationId });
     }
 
     public async Task<ScopeResponse> AddScopeAsync(long applicationId, short scopeId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("INSERT INTO application.applicationscope (applicationid, scopeid, isactive) VALUES (@ApplicationId, @ScopeId, true) ON CONFLICT DO NOTHING", new { ApplicationId = applicationId, ScopeId = scopeId });
         var scope = await connection.QuerySingleOrDefaultAsync<Scope>("SELECT * FROM application.scope WHERE id = @Id", new { Id = scopeId });
@@ -207,30 +222,40 @@ public sealed class ApplicationService : IApplicationService
 
     public async Task RemoveScopeAsync(long applicationId, short scopeId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("DELETE FROM application.applicationscope WHERE applicationid = @ApplicationId AND scopeid = @ScopeId", new { ApplicationId = applicationId, ScopeId = scopeId });
     }
 
     public async Task AssignDomainAsync(long applicationId, long domainId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("INSERT INTO application.applicationdomain (applicationid, domainid, isactive) VALUES (@ApplicationId, @DomainId, true) ON CONFLICT (applicationid, domainid) DO UPDATE SET isactive = true", new { ApplicationId = applicationId, DomainId = domainId });
     }
 
     public async Task RemoveDomainAsync(long applicationId, long domainId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("DELETE FROM application.applicationdomain WHERE applicationid = @ApplicationId AND domainid = @DomainId", new { ApplicationId = applicationId, DomainId = domainId });
     }
 
     public async Task AssignCompanyAsync(long applicationId, long companyId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("INSERT INTO application.applicationcompany (applicationid, companyid, isactive) VALUES (@ApplicationId, @CompanyId, true) ON CONFLICT (applicationid, companyid) DO UPDATE SET isactive = true", new { ApplicationId = applicationId, CompanyId = companyId });
     }
 
     public async Task RemoveCompanyAsync(long applicationId, long companyId, long performedByUserId, CancellationToken cancellationToken = default)
     {
+        if (IsDemoMode()) throw new ForbiddenException("La modificación de aplicaciones está deshabilitada en modo demo.");
+
         using var connection = _db.CreateConnection();
         await connection.ExecuteAsync("DELETE FROM application.applicationcompany WHERE applicationid = @ApplicationId AND companyid = @CompanyId", new { ApplicationId = applicationId, CompanyId = companyId });
     }
