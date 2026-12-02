@@ -19,6 +19,7 @@ public static class LoginNotificationMapper
         CompanyName = (string?)row.CompanyName ?? string.Empty,
         IpAddress = (string?)row.IpAddress ?? string.Empty,
         RegistrationDate = row.RegistrationDate,
-        Source = (string?)row.Source ?? "UNKNOWN"
+        Source = (string?)row.Source ?? "UNKNOWN",
+        DomainIds = (long[]?)row.DomainIds ?? Array.Empty<long>()
     };
 }
