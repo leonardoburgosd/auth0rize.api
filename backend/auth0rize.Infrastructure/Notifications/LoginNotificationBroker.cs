@@ -6,18 +6,20 @@ namespace Auth0rize.Infrastructure.Notifications;
 
 public sealed class LoginNotificationBroker : ILoginNotificationBroker
 {
-    private readonly ConcurrentDictionary<Guid, Channel<LoginNotification>> _subscribers = new();
+    private readonly ConcurrentDictionary<Guid, Subscriber> _subscribers = new();
 
     public void Publish(LoginNotification notification)
     {
-        foreach (var channel in _subscribers.Values)
+        foreach (var subscriber in _subscribers.Values)
         {
             // Los suscriptores lentos descartan los eventos más antiguos en lugar de bloquear el login.
-            channel.Writer.TryWrite(notification);
+            if (subscriber.Filter is not null && !subscriber.Filter(notification)) continue;
+
+            subscriber.Channel.Writer.TryWrite(notification);
         }
     }
 
-    public LoginNotificationSubscription Subscribe()
+    public LoginNotificationSubscription Subscribe(Func<LoginNotification, bool>? filter = null)
     {
         var id = Guid.NewGuid();
         var channel = Channel.CreateBounded<LoginNotification>(new BoundedChannelOptions(50)
@@ -27,15 +29,17 @@ public sealed class LoginNotificationBroker : ILoginNotificationBroker
             SingleWriter = false
         });
 
-        _subscribers[id] = channel;
+        _subscribers[id] = new Subscriber(filter, channel);
         return new LoginNotificationSubscription(channel.Reader, () =>
         {
             if (_subscribers.TryRemove(id, out var removed))
             {
-                removed.Writer.TryComplete();
+                removed.Channel.Writer.TryComplete();
             }
         });
     }
+
+    private sealed record Subscriber(Func<LoginNotification, bool>? Filter, Channel<LoginNotification> Channel);
 }
 
 public sealed class LoginNotificationSubscription : IDisposable

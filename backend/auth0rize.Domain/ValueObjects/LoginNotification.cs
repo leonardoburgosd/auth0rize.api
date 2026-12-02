@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Auth0rize.Domain.ValueObjects;
 
 /// <summary>
@@ -21,4 +23,8 @@ public sealed class LoginNotification
 
     /// <summary>PLATFORM = login del dashboard administrativo; APPLICATION = app integrada; UNKNOWN = sin aplicación identificada.</summary>
     public string Source { get; init; } = "UNKNOWN";
+
+    /// <summary>Dominios a los que pertenece el usuario que ingresó; se usa para acotar el envío a cada administrador.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<long> DomainIds { get; init; } = Array.Empty<long>();
 }
