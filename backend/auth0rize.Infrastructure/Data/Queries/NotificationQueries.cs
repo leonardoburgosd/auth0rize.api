@@ -4,7 +4,7 @@ public static class NotificationQueries
 {
     private const string LoginNotificationColumns = @"
                ae.Id AS ""Id"", ae.UserId AS ""UserId"",
-               ae.IpAddress AS ""IpAddress"", ae.RegistrationDate AS ""RegistrationDate"",
+               ae.EventType AS ""EventType"", ae.IpAddress AS ""IpAddress"", ae.RegistrationDate AS ""RegistrationDate"",
                u.Email AS ""UserEmail"", u.UserName AS ""UserName"",
                COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.FirstName, u.LastName)), ''), u.UserName, '') AS ""UserFullName"",
                COALESCE(ut.Code, 'USER') AS ""UserTypeCode"",
@@ -45,14 +45,14 @@ public static class NotificationQueries
     public const string GetLoginNotifications = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"
-        WHERE ae.EventType = 'LOGIN_SUCCESS'" + ScopePredicate + @"
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')" + ScopePredicate + @"
         ORDER BY ae.RegistrationDate DESC
         LIMIT @Limit";
 
     public const string GetLoginNotificationsPaged = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"
-        WHERE ae.EventType = 'LOGIN_SUCCESS'" + ScopePredicate + @"
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')" + ScopePredicate + @"
         ORDER BY ae.RegistrationDate DESC
         LIMIT @PageSize OFFSET @Offset";
 
@@ -64,13 +64,13 @@ public static class NotificationQueries
     public const string CountLoginNotificationsSince = @"
         SELECT COUNT(*)
         FROM history.AuthenticationEvent ae
-        WHERE ae.EventType = 'LOGIN_SUCCESS'
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')
           AND (CAST(@Since AS TIMESTAMPTZ) IS NULL OR ae.RegistrationDate > CAST(@Since AS TIMESTAMPTZ))" + ScopePredicate;
 
     public const string CountLoginNotifications = @"
         SELECT COUNT(*)
         FROM history.AuthenticationEvent ae
-        WHERE ae.EventType = 'LOGIN_SUCCESS'" + ScopePredicate;
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')" + ScopePredicate;
 
     public const string GetUserDomainIds = @"
         SELECT DISTINCT ud.DomainId

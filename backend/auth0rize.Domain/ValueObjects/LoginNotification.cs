@@ -19,6 +19,7 @@ public sealed class LoginNotification
     public string DomainName { get; init; } = string.Empty;
     public string CompanyName { get; init; } = string.Empty;
     public string IpAddress { get; init; } = string.Empty;
+    public string EventType { get; init; } = "LOGIN_SUCCESS";
     public DateTime RegistrationDate { get; init; }
 
     /// <summary>PLATFORM = login del dashboard administrativo; APPLICATION = app integrada; UNKNOWN = sin aplicación identificada.</summary>

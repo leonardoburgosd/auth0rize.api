@@ -65,15 +65,10 @@ export class AuthService {
   }
 
   logout(): void {
-    const sessionId = this.getCurrentSessionId();
-    if (sessionId) {
-      this.http.delete(`${this.apiUrl}/auth/sessions/${sessionId}`).subscribe({
-        next: () => this.clearSession(),
-        error: () => this.clearSession()
-      });
-    } else {
-      this.clearSession();
-    }
+    this.http.post(`${this.apiUrl}/auth/logout`, {}).subscribe({
+      next: () => this.clearSession(),
+      error: () => this.clearSession()
+    });
   }
 
   refreshToken(): Observable<ApiResponse<LoginResponse>> {
