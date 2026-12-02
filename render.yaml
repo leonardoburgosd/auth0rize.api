@@ -89,7 +89,7 @@ services:
     name: auth0rize-dashboard
     runtime: static
     rootDir: frontend
-    buildCommand: npm ci && npm run build
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
     staticPublishPath: ./dist/auth0rize.dashboard/browser
     envVars:
       # Angular 21 requires Node ^20.19, ^22.12 or >=24. Pin a supported LTS.
