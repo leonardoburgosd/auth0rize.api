@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
   faClockRotateLeft,
@@ -21,7 +21,7 @@ import {
   faUser
 } from '@fortawesome/free-solid-svg-icons';
 import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, take } from 'rxjs/operators';
 import { AuditService, AuthEvent } from '../../../core/services/audit.service';
 import { ApplicationService, App } from '../../../core/services/application.service';
 import { DomainService, Domain } from '../../../core/services/domain.service';
@@ -44,6 +44,7 @@ export class ActivityListComponent implements OnInit {
   private auditService = inject(AuditService);
   private applicationService = inject(ApplicationService);
   private domainService = inject(DomainService);
+  private route = inject(ActivatedRoute);
 
   readonly faClockRotateLeft = faClockRotateLeft;
   readonly faMagnifyingGlass = faMagnifyingGlass;
@@ -179,6 +180,24 @@ export class ActivityListComponent implements OnInit {
     this.loadCatalogs();
     this.loadEvents();
     this.loadStats();
+    this.openFromQueryParam();
+  }
+
+  /** Abre el detalle de un evento cuando se llega desde una notificación (/activity?event=<id>). */
+  private openFromQueryParam(): void {
+    this.route.queryParamMap.pipe(take(1)).subscribe((params) => {
+      const raw = params.get('event');
+      if (!raw) return;
+      const eventId = Number(raw);
+      if (!Number.isFinite(eventId) || eventId <= 0) return;
+
+      this.auditService.getAuthEvent(eventId).subscribe({
+        next: (res) => {
+          if (res.data) this.selected.set(res.data);
+        },
+        error: () => {}
+      });
+    });
   }
 
   private loadCatalogs(): void {

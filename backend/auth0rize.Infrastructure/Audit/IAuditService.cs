@@ -4,7 +4,8 @@ namespace Auth0rize.Infrastructure.Audit;
 
 public interface IAuditService
 {
-    Task LogAuthenticationEventAsync(
+    /// <summary>Registra el evento y devuelve el id generado.</summary>
+    Task<long> LogAuthenticationEventAsync(
         AuthenticationEventType eventType,
         bool success,
         long? userId = null,

@@ -2,12 +2,17 @@ using Dapper;
 using Auth0rize.Domain.Enums;
 using Auth0rize.Infrastructure.Data;
 using Auth0rize.Infrastructure.Data.Queries;
+using Auth0rize.Infrastructure.Notifications;
+using Microsoft.Extensions.Logging;
 
 namespace Auth0rize.Infrastructure.Audit;
 
-public sealed class AuditService(IPostgresConnectionFactory db) : IAuditService
+public sealed class AuditService(
+    IPostgresConnectionFactory db,
+    ILoginNotificationBroker notificationBroker,
+    ILogger<AuditService> logger) : IAuditService
 {
-    public async Task LogAuthenticationEventAsync(
+    public async Task<long> LogAuthenticationEventAsync(
         AuthenticationEventType eventType,
         bool success,
         long? userId = null,
@@ -20,7 +25,7 @@ public sealed class AuditService(IPostgresConnectionFactory db) : IAuditService
         CancellationToken cancellationToken = default)
     {
         await using var connection = db.CreateConnection();
-        await connection.ExecuteAsync(
+        var eventId = await connection.ExecuteScalarAsync<long>(
             AuditQueries.InsertAuthenticationEvent,
             new
             {
@@ -34,6 +39,31 @@ public sealed class AuditService(IPostgresConnectionFactory db) : IAuditService
                 UserAgent = userAgent,
                 FailureReason = failureReason
             });
+
+        if (eventType == AuthenticationEventType.LOGIN_SUCCESS)
+        {
+            await NotifyLoginAsync(connection, eventId);
+        }
+
+        return eventId;
+    }
+
+    /// <summary>Publica el ingreso en tiempo real sin afectar el resultado del registro de auditoría.</summary>
+    private async Task NotifyLoginAsync(System.Data.IDbConnection connection, long eventId)
+    {
+        try
+        {
+            var row = await connection.QuerySingleOrDefaultAsync(
+                NotificationQueries.GetLoginNotificationById, new { Id = eventId });
+
+            if (row is null) return;
+
+            notificationBroker.Publish(LoginNotificationMapper.Map(row));
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "No se pudo publicar la notificación del ingreso {EventId}.", eventId);
+        }
     }
 
     public async Task LogAdministrativeEventAsync(
