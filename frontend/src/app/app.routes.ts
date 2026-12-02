@@ -51,6 +51,13 @@ export const routes: Routes = [
           import('./features/activity/activity-list/activity-list.component').then(m => m.ActivityListComponent)
       },
       {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/notification-list/notification-list.component').then(
+            m => m.NotificationListComponent
+          )
+      },
+      {
         path: 'users',
         loadComponent: () =>
           import('./features/users/user-list/user-list.component').then(m => m.UserListComponent)

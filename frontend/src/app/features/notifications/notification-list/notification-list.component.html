@@ -1,0 +1,138 @@
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <a
+      routerLink="/dashboard"
+      class="mb-2 inline-flex items-center gap-1.5 text-[12px] font-semibold text-gray-500 transition hover:text-teal-600"
+    >
+      <fa-icon [icon]="faArrowLeft" class="text-[10px]" />
+      Volver al dashboard
+    </a>
+    <h2 class="m-0 mb-1 text-[26px] font-extrabold text-slate-900">Notificaciones</h2>
+    <p class="m-0 text-sm text-gray-500">
+      Historial de todos los inicios de sesión registrados, desde la plataforma y desde las
+      aplicaciones integradas.
+    </p>
+  </div>
+  <button
+    type="button"
+    class="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-[12px] font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+    [disabled]="loading()"
+    (click)="refresh()"
+    title="Actualizar las notificaciones"
+  >
+    <fa-icon [icon]="faArrowsRotate" [animation]="loading() ? 'spin' : undefined" class="text-[11px]" />
+    Actualizar
+  </button>
+</div>
+
+<section class="rounded-xl border border-[#eef0f3] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+  <div class="flex items-center justify-between border-b border-[#f3f4f6] px-5 py-3">
+    <div class="flex items-center gap-2 text-[13px] font-bold text-slate-900">
+      <fa-icon [icon]="faBell" class="text-teal-500" />
+      Ingresos registrados
+    </div>
+    <span class="text-[12px] text-gray-500">
+      {{ totalItems() }} notificaci{{ totalItems() === 1 ? 'ón' : 'ones' }}
+    </span>
+  </div>
+
+  @if (loading()) {
+    <p class="m-0 px-5 py-10 text-center text-[13px] text-gray-400">Cargando notificaciones…</p>
+  } @else if (items().length === 0) {
+    <div class="flex flex-col items-center gap-2 px-5 py-12 text-center">
+      <fa-icon [icon]="faBell" class="text-2xl text-gray-300" />
+      <p class="m-0 text-[13px] text-gray-500">Todavía no se ha registrado ningún ingreso.</p>
+    </div>
+  } @else {
+    <ul class="notification-list">
+      @for (item of items(); track item.id) {
+        <li>
+          <div class="flex items-start gap-3 px-5 py-3.5">
+            <span
+              class="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"
+            >
+              <fa-icon [icon]="faRightToBracket" class="text-[14px]" />
+            </span>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[13px] font-semibold text-slate-900">{{ title(item) }}</span>
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase"
+                  [ngClass]="sourceClasses(item)"
+                >
+                  @if (item.source === 'PLATFORM') {
+                    <fa-icon [icon]="faDesktop" class="text-[9px]" />
+                  } @else if (item.source === 'APPLICATION') {
+                    <fa-icon [icon]="faMobileScreenButton" class="text-[9px]" />
+                  }
+                  {{ sourceLabel(item) }}
+                </span>
+              </div>
+              <p class="m-0 mt-0.5 text-[12px] text-gray-500">{{ subtitle(item) }}</p>
+              <p class="m-0 mt-0.5 text-[11px] text-gray-400">
+                {{ item.userEmail || '—' }} · {{ origin(item) }} · {{ formatDate(item.registrationDate) }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-gray-600 transition hover:bg-gray-50"
+              title="Ver el detalle del ingreso en Actividad"
+              (click)="openEvent(item)"
+            >
+              <fa-icon [icon]="faEye" class="text-[10px]" />
+              Ver
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 border-t border-[#f3f4f6] px-5 py-3 text-[12px] text-gray-500"
+  >
+    <span>
+      @if (totalPages() > 0) {
+        Página {{ page() }} de {{ totalPages() }}
+      } @else {
+        Sin notificaciones
+      }
+    </span>
+    <div class="flex flex-wrap items-center gap-3">
+      <label class="flex items-center gap-1.5">
+        <span class="text-[11px] text-gray-500">Por página</span>
+        <select
+          class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-[12px] text-gray-700 outline-none transition focus:border-teal-400 focus:ring-2 focus:ring-teal-100"
+          [value]="pageSize()"
+          (change)="onPageSizeChange($any($event.target).value)"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+      </label>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="page() <= 1"
+          (click)="goToPage(page() - 1)"
+        >
+          <fa-icon [icon]="faChevronLeft" class="text-[10px]" />
+          Anterior
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-3 py-1.5 font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="page() >= totalPages()"
+          (click)="goToPage(page() + 1)"
+        >
+          Siguiente
+          <fa-icon [icon]="faChevronRight" class="text-[10px]" />
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

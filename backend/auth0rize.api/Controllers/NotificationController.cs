@@ -39,6 +39,19 @@ public sealed class NotificationController : ControllerBase
         return Ok(ApiResponse<LoginNotificationListResponse>.Ok(result));
     }
 
+    /// <summary>Historial completo de ingresos, paginado, para la página de Notificaciones.</summary>
+    [HttpGet("logins/all")]
+    [Authorize(Policy = "audit.read")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResponse<LoginNotification>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAllLoginNotifications(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _notificationQueryService.GetLoginNotificationsPageAsync(page, pageSize, cancellationToken);
+        return Ok(ApiResponse<PagedResponse<LoginNotification>>.Ok(result));
+    }
+
     /// <summary>Flujo SSE con los ingresos detectados en tiempo real mientras la conexión siga abierta.</summary>
     [HttpGet("logins/stream")]
     [Authorize(Policy = "audit.read")]
