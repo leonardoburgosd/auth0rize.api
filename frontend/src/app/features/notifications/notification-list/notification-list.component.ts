@@ -42,6 +42,7 @@ export class NotificationListComponent implements OnInit {
   readonly pageSizeOptions = [10, 20, 50];
 
   items = signal<LoginNotification[]>([]);
+  unseenIds = signal<Set<number>>(new Set());
   loading = signal(false);
   page = signal(1);
   pageSize = signal(20);
@@ -60,6 +61,11 @@ export class NotificationListComponent implements OnInit {
         this.totalItems.set(res.data?.totalItems ?? 0);
         this.totalPages.set(res.data?.totalPages ?? 0);
         this.loading.set(false);
+        // Los ingresos que aún no se habían visto se resaltan antes de marcarlos como vistos.
+        const unseen = new Set(
+          (res.data?.items ?? []).filter((n) => this.notificationService.isUnread(n)).map((n) => n.id)
+        );
+        this.unseenIds.set(unseen);
         // Al entrar en el historial los ingresos quedan vistos y el globo de la campanita se oculta.
         this.notificationService.markAllRead();
       },

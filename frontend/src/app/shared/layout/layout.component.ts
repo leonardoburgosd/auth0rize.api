@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -60,6 +60,9 @@ export class LayoutComponent {
     this.user();
     return this.authService.isPanelUser();
   });
+  // Ingresos no vistos al abrir el panel: se resaltan en la tarjeta.
+  unseenIds = signal<Set<number>>(new Set());
+  private openBaseline: string | null = null;
   collapsed = signal(false);
   userMenuOpen = signal(false);
   notificationsOpen = signal(false);
@@ -113,10 +116,28 @@ export class LayoutComponent {
       .subscribe(event => {
         this.currentUrl.set(event.urlAfterRedirects);
         this.notificationsOpen.set(false);
+        this.openBaseline = null;
+        this.unseenIds.set(new Set());
         if (this.isServicesRoute(event.urlAfterRedirects)) {
           this.servicesOpen.set(true);
         }
       });
+
+    effect(() => {
+      const items = this.notifications.items();
+      if (!this.notificationsOpen() || !this.openBaseline) return;
+      const baselineMs = Date.parse(this.openBaseline);
+      if (!Number.isFinite(baselineMs)) return;
+      const next = new Set(this.unseenIds());
+      let changed = false;
+      for (const item of items) {
+        if (!next.has(item.id) && Date.parse(item.registrationDate) > baselineMs) {
+          next.add(item.id);
+          changed = true;
+        }
+      }
+      if (changed) this.unseenIds.set(next);
+    });
   }
 
   toggleServices(): void {
@@ -142,21 +163,38 @@ export class LayoutComponent {
   toggleNotifications(): void {
     const next = !this.notificationsOpen();
     this.notificationsOpen.set(next);
-    // Abrir el panel marca los ingresos como leídos y oculta el globo hasta el próximo login.
-    if (next) this.notifications.markAllRead();
+    if (next) {
+      // Se capturan los no vistos ANTES de marcarlos como leídos para poder resaltarlos.
+      this.openBaseline = this.notifications.lastSeen();
+      const unseen = new Set(
+        this.notifications.items().filter((n) => this.notifications.isUnread(n)).map((n) => n.id)
+      );
+      this.unseenIds.set(unseen);
+      // Abrir el panel marca los ingresos como leídos y oculta el globo hasta el próximo login.
+      this.notifications.markAllRead();
+    } else {
+      this.openBaseline = null;
+      this.unseenIds.set(new Set());
+    }
   }
 
   closeNotifications(): void {
     this.notificationsOpen.set(false);
+    this.openBaseline = null;
+    this.unseenIds.set(new Set());
   }
 
   openNotification(notification: LoginNotification): void {
     this.notificationsOpen.set(false);
+    this.openBaseline = null;
+    this.unseenIds.set(new Set());
     this.router.navigate(['/activity'], { queryParams: { event: notification.id } });
   }
 
   openAllNotifications(): void {
     this.notificationsOpen.set(false);
+    this.openBaseline = null;
+    this.unseenIds.set(new Set());
     this.router.navigate(['/notifications']);
   }
 
