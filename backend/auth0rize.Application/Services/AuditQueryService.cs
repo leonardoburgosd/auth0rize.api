@@ -77,6 +77,15 @@ public sealed class AuditQueryService : IAuditQueryService
         };
     }
 
+    public async Task<AuditEventResponse?> GetAuthenticationEventAsync(
+        long id,
+        CancellationToken ct = default)
+    {
+        using var c = _db.CreateConnection();
+        var row = await c.QuerySingleOrDefaultAsync(AuditQueries.GetAuthenticationEventById, new { Id = id });
+        return row is null ? null : EntityMapper.MapAuditEvent(row);
+    }
+
     public async Task<PagedResponse<AdministrativeEventResponse>> GetAdministrativeEventsAsync(
         long? userId = null,
         long? targetUserId = null,

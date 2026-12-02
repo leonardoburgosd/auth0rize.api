@@ -19,6 +19,10 @@ public interface IAuditQueryService
         PaginationParams? pagination = null,
         CancellationToken cancellationToken = default);
 
+    Task<AuditEventResponse?> GetAuthenticationEventAsync(
+        long id,
+        CancellationToken cancellationToken = default);
+
     Task<PagedResponse<AdministrativeEventResponse>> GetAdministrativeEventsAsync(
         long? userId = null,
         long? targetUserId = null,

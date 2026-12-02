@@ -165,13 +165,73 @@
             aria-label="Buscar"
           />
         </div>
-        <button type="button" class="relative p-1.5" title="Notificaciones">
-          <fa-icon [icon]="faBell" class="text-xl text-gray-600" />
-          <span
-            class="absolute -right-0.5 -top-0.5 box-content flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white"
-            >3</span
+        <div class="relative">
+          <button
+            type="button"
+            class="relative p-1.5"
+            title="Notificaciones"
+            [attr.aria-expanded]="notificationsOpen()"
+            (click)="toggleNotifications()"
           >
-        </button>
+            <fa-icon [icon]="faBell" class="text-xl text-gray-600" />
+            @if (notifications.badgeLabel()) {
+              <span
+                class="absolute -right-0.5 -top-0.5 box-content flex h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-[10px] font-bold text-white"
+              >
+                {{ notifications.badgeLabel() }}
+              </span>
+            }
+          </button>
+
+          @if (notificationsOpen()) {
+            <div class="fixed inset-0 z-40" (click)="closeNotifications()"></div>
+            <div
+              class="absolute right-0 top-full z-50 mt-2 w-[350px] overflow-hidden rounded-xl border border-[#eef0f3] bg-white shadow-xl"
+            >
+              <div class="flex items-center justify-between border-b border-[#f3f4f6] px-4 py-3">
+                <p class="m-0 text-[13px] font-bold text-slate-900">Notificaciones</p>
+                <span class="text-[11px] text-gray-400">Últimos ingresos</span>
+              </div>
+
+              @if (notifications.items().length === 0) {
+                <div class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                  <fa-icon [icon]="faBellSlash" class="text-xl text-gray-300" />
+                  <p class="m-0 text-[12px] text-gray-500">Aún no hay ingresos registrados.</p>
+                </div>
+              } @else {
+                <ul class="max-h-[320px] overflow-y-auto">
+                  @for (item of notifications.items(); track item.id) {
+                    <li class="border-b border-[#f7f8fa] last:border-b-0">
+                      <button
+                        type="button"
+                        class="flex min-h-[64px] w-full items-start gap-3 px-4 py-2.5 text-left transition hover:bg-gray-50"
+                        title="Ver el detalle del ingreso en Actividad"
+                        (click)="openNotification(item)"
+                      >
+                        <span
+                          class="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"
+                        >
+                          <fa-icon [icon]="faRightToBracket" class="text-[13px]" />
+                        </span>
+                        <span class="min-w-0 flex-1">
+                          <span class="block truncate text-[13px] font-semibold text-slate-900">
+                            {{ notificationTitle(item) }}
+                          </span>
+                          <span class="block truncate text-[11px] text-gray-500">
+                            {{ notificationSubtitle(item) }}
+                          </span>
+                          <span class="block text-[10px] text-gray-400">
+                            {{ relativeTime(item.registrationDate) }}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+          }
+        </div>
       </div>
     </header>
     <main class="flex-1 bg-[#f3f4f6] p-7 px-8">

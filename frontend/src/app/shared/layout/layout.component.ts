@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -23,10 +23,13 @@ import {
   faEnvelope,
   faRobot,
   faServer,
-  faClockRotateLeft
+  faClockRotateLeft,
+  faRightToBracket,
+  faBellSlash
 } from '@fortawesome/free-solid-svg-icons';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
+import { LoginNotification, NotificationService } from '../../core/services/notification.service';
 
 interface NavItem {
   path?: string;
@@ -45,9 +48,12 @@ interface NavItem {
 export class LayoutComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   user = computed(() => this.authService.currentUser());
+  notifications = inject(NotificationService);
   collapsed = signal(false);
   userMenuOpen = signal(false);
+  notificationsOpen = signal(false);
   currentUrl = signal(this.router.url);
   servicesOpen = signal(this.isServicesRoute(this.router.url));
   isServicesActive = computed(() => this.isServicesRoute(this.currentUrl()));
@@ -62,6 +68,8 @@ export class LayoutComponent {
   readonly faRightFromBracket = faRightFromBracket;
   readonly faUserPen = faUserPen;
   readonly faServer = faServer;
+  readonly faRightToBracket = faRightToBracket;
+  readonly faBellSlash = faBellSlash;
 
   navItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: faHouse },
@@ -84,6 +92,9 @@ export class LayoutComponent {
   ];
 
   constructor() {
+    this.notifications.start();
+    this.destroyRef.onDestroy(() => this.notifications.stop());
+
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
@@ -91,6 +102,7 @@ export class LayoutComponent {
       )
       .subscribe(event => {
         this.currentUrl.set(event.urlAfterRedirects);
+        this.notificationsOpen.set(false);
         if (this.isServicesRoute(event.urlAfterRedirects)) {
           this.servicesOpen.set(true);
         }
@@ -115,6 +127,56 @@ export class LayoutComponent {
 
   toggleSidebar(): void {
     this.collapsed.update(v => !v);
+  }
+
+  toggleNotifications(): void {
+    const next = !this.notificationsOpen();
+    this.notificationsOpen.set(next);
+    // Abrir el panel marca los ingresos como leídos y oculta el globo hasta el próximo login.
+    if (next) this.notifications.markAllRead();
+  }
+
+  closeNotifications(): void {
+    this.notificationsOpen.set(false);
+  }
+
+  openNotification(notification: LoginNotification): void {
+    this.notificationsOpen.set(false);
+    this.router.navigate(['/activity'], { queryParams: { event: notification.id } });
+  }
+
+  notificationTitle(notification: LoginNotification): string {
+    return notification.userFullName || notification.userName || notification.userEmail || 'Usuario';
+  }
+
+  notificationSubtitle(notification: LoginNotification): string {
+    const origin =
+      notification.source === 'PLATFORM'
+        ? 'Plataforma'
+        : notification.applicationName || 'Aplicación';
+    return `Inició sesión · ${this.userTypeLabel(notification.userTypeCode)} · ${origin}`;
+  }
+
+  userTypeLabel(code: string): string {
+    const type = (code || '').toUpperCase();
+    if (type === 'SUPERADMIN') return 'Superadministrador';
+    if (type === 'ADMIN') return 'Administrador';
+    return 'Usuario';
+  }
+
+  relativeTime(iso: string): string {
+    if (!iso) return '';
+    const date = new Date(iso);
+    const seconds = Math.round((Date.now() - date.getTime()) / 1000);
+    if (!Number.isFinite(seconds)) return '';
+    if (seconds < 60) return 'Hace un momento';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `Hace ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `Hace ${hours} h`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `Hace ${days} d`;
+    return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
   toggleUserMenu(): void {

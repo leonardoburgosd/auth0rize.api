@@ -87,6 +87,10 @@ export class AuditService {
     return this.http.get<ApiResponse<AuthEventPage>>(`${this.apiUrl}/authentication`, { params });
   }
 
+  getAuthEvent(id: number): Observable<ApiResponse<AuthEvent>> {
+    return this.http.get<ApiResponse<AuthEvent>>(`${this.apiUrl}/authentication/${id}`);
+  }
+
   getDashboardStats(): Observable<ApiResponse<DashboardActivityStats>> {
     return this.http.get<ApiResponse<DashboardActivityStats>>(`${this.apiUrl}/authentication/dashboard`);
   }
