@@ -31,6 +31,13 @@ public static class NotificationQueries
         ORDER BY ae.RegistrationDate DESC
         LIMIT @Limit";
 
+    public const string GetLoginNotificationsPaged = @"
+        SELECT" + LoginNotificationColumns + @"
+        " + LoginNotificationJoins + @"
+        WHERE ae.EventType = 'LOGIN_SUCCESS'
+        ORDER BY ae.RegistrationDate DESC
+        LIMIT @PageSize OFFSET @Offset";
+
     public const string GetLoginNotificationById = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"

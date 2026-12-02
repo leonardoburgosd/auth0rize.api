@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { ApiResponse } from '../models/auth.models';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
@@ -26,6 +27,14 @@ interface LoginNotificationList {
   items: LoginNotification[];
   unreadCount: number;
   totalCount: number;
+}
+
+export interface LoginNotificationPage {
+  items: LoginNotification[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
 }
 
 /**
@@ -92,6 +101,15 @@ export class NotificationService {
         },
         error: () => {}
       });
+  }
+
+  /** Historial completo paginado para la página de Notificaciones. */
+  getAll(page = 1, pageSize = 20): Observable<ApiResponse<LoginNotificationPage>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('pageSize', pageSize.toString());
+
+    return this.http.get<ApiResponse<LoginNotificationPage>>(`${this.apiUrl}/logins/all`, { params });
   }
 
   /** Marca como leídas todas las notificaciones: el globo desaparece hasta el próximo ingreso. */

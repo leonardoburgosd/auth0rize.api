@@ -145,6 +145,11 @@ export class LayoutComponent {
     this.router.navigate(['/activity'], { queryParams: { event: notification.id } });
   }
 
+  openAllNotifications(): void {
+    this.notificationsOpen.set(false);
+    this.router.navigate(['/notifications']);
+  }
+
   notificationTitle(notification: LoginNotification): string {
     return notification.userFullName || notification.userName || notification.userEmail || 'Usuario';
   }
