@@ -18,6 +18,7 @@ public static class LoginNotificationMapper
         DomainName = (string?)row.DomainName ?? string.Empty,
         CompanyName = (string?)row.CompanyName ?? string.Empty,
         IpAddress = (string?)row.IpAddress ?? string.Empty,
+        EventType = (string?)row.EventType ?? "LOGIN_SUCCESS",
         RegistrationDate = row.RegistrationDate,
         Source = (string?)row.Source ?? "UNKNOWN",
         DomainIds = (long[]?)row.DomainIds ?? Array.Empty<long>()

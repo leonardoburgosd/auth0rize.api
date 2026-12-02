@@ -178,4 +178,18 @@ public sealed class AuthController : ControllerBase
         await _authService.RevokeSessionAsync(userId, sessionId, cancellationToken);
         return Ok(ApiResponse.Ok("Session revoked."));
     }
+
+    [HttpPost("logout")]
+    [Authorize]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        var userId = long.Parse(User.FindFirst("sub")!.Value);
+        await _authService.LogoutAllAsync(
+            userId,
+            HttpContext.Connection.RemoteIpAddress?.ToString(),
+            Request.Headers.UserAgent.ToString(),
+            cancellationToken);
+        return Ok(ApiResponse.Ok("Logged out."));
+    }
 }
