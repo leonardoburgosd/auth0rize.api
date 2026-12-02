@@ -223,9 +223,13 @@ The administrative dashboard is an Angular 21 application located in `frontend/`
 
 ```bash
 cd frontend
-npm install
-npm start -- --host 0.0.0.0 --port 4200
+# With Node 22 LTS, `corepack enable` provides the pnpm version declared in
+# package.json; skip it if pnpm is already on your PATH.
+pnpm install
+pnpm start -- --host 0.0.0.0 --port 4200
 ```
+
+The dashboard is installed with **pnpm** only (`pnpm-lock.yaml`). `npm install` is rejected by the `preinstall` check in `frontend/scripts/check-package-manager.mjs`, because the dependency versions (including the `tar` override declared in `pnpm-workspace.yaml`) are only guaranteed by the pnpm lockfile.
 
 The dashboard is available at `http://localhost:4200`. It expects the API at `http://localhost:5000` (see `frontend/proxy.conf.json` and `frontend/src/app/environments/environment.ts`).
 

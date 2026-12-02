@@ -1,0 +1,17 @@
+# pnpm settings for the Auth0rize dashboard.
+# Install with pnpm only: the npm lockfile was removed and scripts/preinstall
+# rejects `npm install`.
+
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+minimumReleaseAgeExclude:
+  - tar@8.0.5
+overrides:
+  # GHSA-25mm-r35j-6hgm / CVE-2026-140252 (node-tar UnpackSync hangs after a
+  # failing entry). node-tar <8.0.0 is affected and the 7.x line is not getting
+  # a backport, so force the patched major for every consumer
+  # (@angular/cli -> pacote and pacote -> @npmcli/run-script -> node-gyp).
+  tar: ^8.0.5
