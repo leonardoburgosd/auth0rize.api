@@ -1,7 +1,8 @@
-# Full Auth0rize stack: PostgreSQL + ASP.NET Core API + Angular dashboard.
+# Full Auth0rize stack: PostgreSQL + one container that serves both the API and
+# the dashboard (the Angular build is copied into the API's wwwroot).
 #
-#   docker compose up -d --build     # dashboard on http://localhost:4200
-#   docker compose logs -f api
+#   docker compose up -d --build     # dashboard + API on http://localhost:5000
+#   docker compose logs -f app
 #   docker compose down              # add -v to drop the database volume
 #
 # The first start of the db service applies backend/db.sql and the stored
@@ -31,16 +32,16 @@ services:
       timeout: 5s
       retries: 12
 
-  api:
+  app:
     build:
-      context: ./backend
+      # Repository root: the image needs both backend/ and frontend/.
+      context: .
       dockerfile: Dockerfile
     depends_on:
       db:
         condition: service_healthy
     environment:
-      # Development keeps the local HTTPS redirect out of the way; the API is
-      # only reachable through the dashboard's nginx proxy or localhost:5000.
+      # Development keeps the local HTTPS redirect out of the way.
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__Default: "Host=db;Port=5433;Database=auth0rize_sso;Username=auth0rize;Password=Auth0rize_2026!"
@@ -48,15 +49,6 @@ services:
       - "5000:5000"
     volumes:
       - auth0rize-logs:/app/logs
-
-  dashboard:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    depends_on:
-      - api
-    ports:
-      - "4200:80"
 
 volumes:
   auth0rize-pgdata:

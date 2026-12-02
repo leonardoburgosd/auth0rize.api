@@ -242,18 +242,17 @@ The root [`docker-compose.yml`](docker-compose.yml) builds and runs the whole pr
 | Service | Built from | URL |
 |---------|-----------|-----|
 | `db` | `postgres:16-alpine` | `localhost:5433` (database `auth0rize_sso`) |
-| `api` | `backend/Dockerfile` | <http://localhost:5000> (`/health`, `/swagger`) |
-| `dashboard` | `frontend/Dockerfile` (nginx) | <http://localhost:4200> |
+| `app` | root `Dockerfile` (API + dashboard in one container) | <http://localhost:5000> (dashboard, `/health`, `/swagger`) |
 
 ```bash
 docker compose up -d --build
-docker compose logs -f api
+docker compose logs -f app
 docker compose down        # add -v to also drop the database data
 ```
 
-On the first start Postgres applies `backend/db.sql`, `backend/sql/stored_procedures.sql` and the migrations. The database starts empty, so open <http://localhost:4200> and complete the setup wizard to create the first administrator.
+On the first start Postgres applies `backend/db.sql`, `backend/sql/stored_procedures.sql` and the migrations. The database starts empty, so open <http://localhost:5000> and complete the setup wizard to create the first administrator.
 
-The dashboard is built with the production configuration, so `apiUrl` is `/api/v1` (`frontend/src/app/environments/environment.production.ts`) and nginx proxies `/api/*` to the `api` container. Everything is served from a single origin, so no CORS configuration is involved.
+The API and the dashboard share one container and one port: the image builds the Angular app with pnpm and copies `dist/auth0rize.dashboard/browser` into the API's `wwwroot`, so `dotnet` serves the SPA, the assets and `/api/*` itself (`app.UseStaticFiles()` plus an `index.html` fallback). The dashboard is built with the production configuration (`apiUrl: '/api/v1'`), so the browser and the API share one origin and no CORS setup is involved; unknown `/api/*` routes still return 404 instead of the SPA shell.
 
 The database credentials (`auth0rize` / `Auth0rize_2026!`) and the JWT signing key shipped in the compose file and `appsettings.json` are development values: change them before exposing the stack outside your machine.
 
