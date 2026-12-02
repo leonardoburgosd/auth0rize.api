@@ -8,7 +8,8 @@ public static class AuditQueries
              IpAddress, UserAgent, FailureReason)
         VALUES
             (@UserId, @ApplicationId, @DomainId, @CompanyId, @EventType, @Success,
-             @IpAddress, @UserAgent, @FailureReason)";
+             @IpAddress, @UserAgent, @FailureReason)
+        RETURNING Id";
 
     public const string InsertAdministrativeEvent = @"
         INSERT INTO history.AdministrativeEvent
@@ -58,6 +59,28 @@ public static class AuditQueries
           AND (CAST(@EndDate AS TIMESTAMPTZ) IS NULL OR ae.RegistrationDate <= CAST(@EndDate AS TIMESTAMPTZ))
         ORDER BY ae.RegistrationDate DESC
         LIMIT @PageSize OFFSET @Offset";
+
+    public const string GetAuthenticationEventById = @"
+        SELECT ae.Id AS ""Id"", ae.UserId AS ""UserId"", ae.ApplicationId AS ""ApplicationId"",
+               ae.DomainId AS ""DomainId"", ae.CompanyId AS ""CompanyId"",
+               ae.EventType AS ""EventType"", ae.Success AS ""Success"",
+               ae.IpAddress AS ""IpAddress"", ae.UserAgent AS ""UserAgent"",
+               ae.FailureReason AS ""FailureReason"", ae.RegistrationDate AS ""RegistrationDate"",
+               u.Email AS ""UserEmail"", u.UserName AS ""UserName"",
+               COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.FirstName, u.LastName)), ''), u.UserName, '') AS ""UserFullName"",
+               a.Name AS ""ApplicationName"", a.ClientId AS ""ApplicationClientId"",
+               d.Name AS ""DomainName"", c.Name AS ""CompanyName"",
+               CASE
+                   WHEN a.Id IS NULL THEN 'UNKNOWN'
+                   WHEN LOWER(a.ClientId) = 'auth0rize-dashboard' THEN 'PLATFORM'
+                   ELSE 'APPLICATION'
+               END AS ""Source""
+        FROM history.AuthenticationEvent ae
+        LEFT JOIN security.""user"" u ON u.Id = ae.UserId
+        LEFT JOIN application.Application a ON a.Id = ae.ApplicationId
+        LEFT JOIN security.Domain d ON d.Id = ae.DomainId
+        LEFT JOIN organization.Company c ON c.Id = ae.CompanyId
+        WHERE ae.Id = @Id";
 
     public const string CountAuthenticationEvents = @"
         SELECT COUNT(*)

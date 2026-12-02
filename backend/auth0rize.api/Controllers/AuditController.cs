@@ -43,6 +43,21 @@ public sealed class AuditController : ControllerBase
         return Ok(ApiResponse<PagedResponse<AuditEventResponse>>.Ok(result));
     }
 
+    [HttpGet("authentication/{id:long}")]
+    [Authorize(Policy = "audit.read")]
+    [ProducesResponseType(typeof(ApiResponse<AuditEventResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAuthenticationEvent(long id, CancellationToken cancellationToken)
+    {
+        var result = await _auditQueryService.GetAuthenticationEventAsync(id, cancellationToken);
+        if (result is null)
+        {
+            return NotFound(ApiResponse.Fail("El registro de autenticación no existe."));
+        }
+
+        return Ok(ApiResponse<AuditEventResponse>.Ok(result));
+    }
+
     [HttpGet("authentication/dashboard")]
     [Authorize(Policy = "audit.read")]
     [ProducesResponseType(typeof(ApiResponse<DashboardActivityStatsResponse>), StatusCodes.Status200OK)]

@@ -6,6 +6,7 @@ using Auth0rize.Infrastructure.Auth;
 using Auth0rize.Infrastructure.Data;
 using Auth0rize.Infrastructure.Email;
 using Auth0rize.Infrastructure.MFA;
+using Auth0rize.Infrastructure.Notifications;
 using Auth0rize.Infrastructure.OIDC;
 using Auth0rize.Infrastructure.Security;
 using Auth0rize.Infrastructure.Storage;
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IAiModelCatalogService, AiModelCatalogService>();
         services.AddScoped<IStorageConfigService, StorageConfigService>();
         services.AddScoped<IAuditService, AuditService>();
+        services.AddSingleton<ILoginNotificationBroker, LoginNotificationBroker>();
         services.AddScoped<IOidcService, OidcService>();
 
         return services;
@@ -64,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<IMfaApplicationService, MfaApplicationService>();
         services.AddScoped<ISsoService, SsoService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
+        services.AddScoped<INotificationQueryService, NotificationQueryService>();
         services.AddScoped<ISetupService, SetupService>();
         services.AddScoped<IOAuthApplicationService, OAuthApplicationService>();
 
@@ -97,6 +100,18 @@ public static class DependencyInjection
 
             options.Events = new JwtBearerEvents
             {
+                // EventSource (SSE) no permite enviar cabeceras: el token viaja en la query del stream.
+                OnMessageReceived = context =>
+                {
+                    var accessToken = context.Request.Query["access_token"];
+                    if (!string.IsNullOrEmpty(accessToken) &&
+                        context.HttpContext.Request.Path.StartsWithSegments("/api/v1/notification/logins/stream"))
+                    {
+                        context.Token = accessToken;
+                    }
+
+                    return Task.CompletedTask;
+                },
                 OnAuthenticationFailed = context =>
                 {
                     if (context.Exception is SecurityTokenExpiredException)
