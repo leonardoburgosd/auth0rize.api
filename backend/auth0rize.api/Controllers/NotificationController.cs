@@ -11,6 +11,7 @@ namespace Auth0rize.Api.Controllers;
 [ApiController]
 [Route("api/v1/[controller]")]
 [Authorize]
+[Authorize(Policy = "notifications.superadmin")]
 public sealed class NotificationController : ControllerBase
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -28,7 +29,6 @@ public sealed class NotificationController : ControllerBase
 
     /// <summary>Últimos ingresos registrados (máximo 15) y total sin leer desde <paramref name="since"/>.</summary>
     [HttpGet("logins")]
-    [Authorize(Policy = "audit.read")]
     [ProducesResponseType(typeof(ApiResponse<LoginNotificationListResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLoginNotifications(
         [FromQuery] int limit = 15,
@@ -41,7 +41,6 @@ public sealed class NotificationController : ControllerBase
 
     /// <summary>Historial completo de ingresos, paginado, para la página de Notificaciones.</summary>
     [HttpGet("logins/all")]
-    [Authorize(Policy = "audit.read")]
     [ProducesResponseType(typeof(ApiResponse<PagedResponse<LoginNotification>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAllLoginNotifications(
         [FromQuery] int page = 1,
@@ -54,7 +53,6 @@ public sealed class NotificationController : ControllerBase
 
     /// <summary>Flujo SSE con los ingresos detectados en tiempo real mientras la conexión siga abierta.</summary>
     [HttpGet("logins/stream")]
-    [Authorize(Policy = "audit.read")]
     public async Task StreamLoginNotifications(CancellationToken cancellationToken)
     {
         Response.StatusCode = StatusCodes.Status200OK;

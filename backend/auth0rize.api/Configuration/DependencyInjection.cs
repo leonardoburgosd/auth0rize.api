@@ -147,6 +147,18 @@ public static class DependencyInjection
             "admin.panel"
         };
 
+        // Las notificaciones de ingreso son exclusivas de los superadministradores.
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("notifications.superadmin", policy =>
+            {
+                policy.RequireAssertion(context =>
+                    context.User.HasClaim(claim => claim.Type == "is_system_owner" && claim.Value == "true") ||
+                    context.User.HasClaim(claim => claim.Type == "user_type" &&
+                        string.Equals(claim.Value, "SUPERADMIN", StringComparison.OrdinalIgnoreCase)));
+            });
+        });
+
         foreach (var permission in permissions)
         {
             services.AddAuthorization(options =>
