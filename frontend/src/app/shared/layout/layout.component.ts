@@ -202,7 +202,12 @@ export class LayoutComponent {
       notification.source === 'PLATFORM'
         ? 'Plataforma'
         : notification.applicationName || 'Aplicación';
-    const action = notification.eventType === 'LOGOUT' ? 'Cerró sesión' : 'Inició sesión';
+    const action =
+      notification.eventType === 'LOGOUT'
+        ? 'Cerró sesión'
+        : notification.eventType === 'LOGIN_FAILED'
+          ? 'Intento fallido de inicio de sesión'
+          : 'Inició sesión';
     return `${action} · ${this.userTypeLabel(notification.userTypeCode)} · ${origin}`;
   }
 

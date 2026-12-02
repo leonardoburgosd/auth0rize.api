@@ -214,13 +214,15 @@
                         >
                           <span
                             class="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
-                            [class.bg-teal-50]="item.eventType !== 'LOGOUT'"
-                            [class.text-teal-600]="item.eventType !== 'LOGOUT'"
+                            [class.bg-teal-50]="item.eventType === 'LOGIN_SUCCESS'"
+                            [class.text-teal-600]="item.eventType === 'LOGIN_SUCCESS'"
                             [class.bg-red-50]="item.eventType === 'LOGOUT'"
                             [class.text-red-600]="item.eventType === 'LOGOUT'"
+                            [class.bg-amber-50]="item.eventType === 'LOGIN_FAILED'"
+                            [class.text-amber-600]="item.eventType === 'LOGIN_FAILED'"
                           >
                             <fa-icon
-                              [icon]="item.eventType === 'LOGOUT' ? faRightFromBracket : faRightToBracket"
+                              [icon]="item.eventType === 'LOGOUT' ? faRightFromBracket : item.eventType === 'LOGIN_FAILED' ? faTriangleExclamation : faRightToBracket"
                               class="text-[13px]"
                             />
                           </span>

@@ -45,14 +45,14 @@ public static class NotificationQueries
     public const string GetLoginNotifications = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"
-        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')" + ScopePredicate + @"
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT')" + ScopePredicate + @"
         ORDER BY ae.RegistrationDate DESC
         LIMIT @Limit";
 
     public const string GetLoginNotificationsPaged = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"
-        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')" + ScopePredicate + @"
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT')" + ScopePredicate + @"
         ORDER BY ae.RegistrationDate DESC
         LIMIT @PageSize OFFSET @Offset";
 
@@ -64,13 +64,13 @@ public static class NotificationQueries
     public const string CountLoginNotificationsSince = @"
         SELECT COUNT(*)
         FROM history.AuthenticationEvent ae
-        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT')
           AND (CAST(@Since AS TIMESTAMPTZ) IS NULL OR ae.RegistrationDate > CAST(@Since AS TIMESTAMPTZ))" + ScopePredicate;
 
     public const string CountLoginNotifications = @"
         SELECT COUNT(*)
         FROM history.AuthenticationEvent ae
-        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGOUT')" + ScopePredicate;
+        WHERE ae.EventType IN ('LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGOUT')" + ScopePredicate;
 
     public const string GetUserDomainIds = @"
         SELECT DISTINCT ud.DomainId
