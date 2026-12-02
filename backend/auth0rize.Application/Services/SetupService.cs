@@ -77,7 +77,8 @@ public sealed class SetupService : ISetupService
                 RequireEmailConfirmation = true,
                 HasActiveSuperadmin = hasActiveSuperadmin,
                 HasPendingSuperadmin = hasPendingSuperadmin,
-                SmtpConfigured = smtpConfigured
+                SmtpConfigured = smtpConfigured,
+                IsDemo = _configuration.GetValue<bool>("Demo:Enabled")
             };
         }
 
@@ -90,7 +91,8 @@ public sealed class SetupService : ISetupService
             RequireEmailConfirmation = (bool)config.requireemailconfirmation,
             HasActiveSuperadmin = hasActiveSuperadmin,
             HasPendingSuperadmin = hasPendingSuperadmin,
-            SmtpConfigured = smtpConfigured
+            SmtpConfigured = smtpConfigured,
+            IsDemo = _configuration.GetValue<bool>("Demo:Enabled")
         };
     }
 

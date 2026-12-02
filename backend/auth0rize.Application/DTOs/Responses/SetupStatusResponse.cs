@@ -10,4 +10,5 @@ public sealed class SetupStatusResponse
     public bool HasActiveSuperadmin { get; init; }
     public bool HasPendingSuperadmin { get; init; }
     public bool SmtpConfigured { get; init; }
+    public bool IsDemo { get; init; }
 }
