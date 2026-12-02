@@ -98,6 +98,74 @@ public sealed class DemoDataSeeder(
         await GrantApplicationAsync(connection, appAdminId, dashboardAppId, null);
         await GrantApplicationAsync(connection, appAdminId, portalAppId, appAdminRoleId);
         await GrantApplicationAsync(connection, portalUserId, portalAppId, null);
+
+        await SeedAuthenticationActivityAsync(
+            connection, ownerId, appAdminId, portalUserId, dashboardAppId, portalAppId, cancellationToken);
+    }
+
+    private static async Task SeedAuthenticationActivityAsync(
+        NpgsqlConnection connection,
+        long ownerId,
+        long appAdminId,
+        long portalUserId,
+        long dashboardAppId,
+        long portalAppId,
+        CancellationToken cancellationToken)
+    {
+        // Idempotente: no duplicar si ya se sembraron eventos de demo.
+        var existing = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM history.AuthenticationEvent WHERE UserAgent = 'DemoSeeder'");
+        if (existing > 0) return;
+
+        var users = new[] { ownerId, appAdminId, portalUserId };
+        var apps = new[] { dashboardAppId, portalAppId };
+        var rnd = new Random(42);
+
+        // Eventos repartidos en los últimos 7 días para llenar la gráfica diaria.
+        var inserts = new List<(long UserId, long ApplicationId, string EventType, bool Success, int DaysAgo)>();
+        for (var d = 0; d < 7; d++)
+        {
+            foreach (var u in users)
+            {
+                foreach (var a in apps)
+                {
+                    var n = rnd.Next(2, 6);
+                    for (var i = 0; i < n; i++)
+                        inserts.Add((u, a, "LOGIN_SUCCESS", true, d));
+                }
+            }
+            if (d % 2 == 0)
+                inserts.Add((portalUserId, portalAppId, "LOGIN_FAILED", false, d));
+            if (d % 3 == 0)
+                inserts.Add((appAdminId, dashboardAppId, "MFA_CHALLENGE_SENT", true, d));
+        }
+
+        // Eventos mensuales para los últimos 6 meses (gráfica mensual y altas de usuarios).
+        for (var m = 1; m <= 6; m++)
+        {
+            foreach (var u in users)
+                inserts.Add((u, dashboardAppId, "LOGIN_SUCCESS", true, m * 30));
+            if (m % 2 == 0)
+                inserts.Add((portalUserId, portalAppId, "TOKEN_REFRESHED", true, m * 30));
+        }
+
+        foreach (var e in inserts)
+        {
+            await connection.ExecuteAsync(
+                @"INSERT INTO history.AuthenticationEvent
+                    (UserId, ApplicationId, EventType, Success, IpAddress, UserAgent, RegistrationDate)
+                  VALUES
+                    (@UserId, @ApplicationId, @EventType, @Success, '127.0.0.1', 'DemoSeeder',
+                     NOW() - (@DaysAgo::text || ' days')::interval)",
+                new
+                {
+                    UserId = e.UserId,
+                    ApplicationId = e.ApplicationId,
+                    EventType = e.EventType,
+                    Success = e.Success,
+                    DaysAgo = e.DaysAgo
+                });
+        }
     }
 
     private async Task<long> EnsureUserAsync(
