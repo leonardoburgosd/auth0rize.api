@@ -41,6 +41,7 @@ public sealed class AuditService(
             });
 
         if (eventType == AuthenticationEventType.LOGIN_SUCCESS ||
+            eventType == AuthenticationEventType.LOGIN_FAILED ||
             eventType == AuthenticationEventType.LOGOUT)
         {
             await NotifyLoginAsync(connection, eventId);
