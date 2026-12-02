@@ -67,6 +67,7 @@ export class NotificationService {
   private pollTimer: ReturnType<typeof setInterval> | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private started = false;
+  private initialLoadDone = false;
 
   start(): void {
     // El API acota los ingresos al alcance del usuario (todo o sus dominios).
@@ -102,6 +103,19 @@ export class NotificationService {
           if (!res?.data) return;
           this.items.set((res.data.items ?? []).slice(0, this.MAX_ITEMS));
           this.unreadCount.set(res.data.unreadCount ?? 0);
+          // Tras un redespliegue/resembrado los eventos nuevos tienen fechas recientes y el
+          // "último visto" guardado queda obsoleto, marcando todo como no leído. Si el usuario
+          // ya había visto notificaciones antes (hay "último visto" guardado) y ahora resultan
+          // todas no leídas, se marcan como leídas automáticamente para no spamear el badge.
+          if (!this.initialLoadDone) {
+            this.initialLoadDone = true;
+            const stored = this.getLastSeen();
+            const unread = res.data.unreadCount ?? 0;
+            const total = res.data.totalCount ?? 0;
+            if (stored && unread > 0 && total > 0 && unread === total) {
+              this.markAllRead();
+            }
+          }
         },
         error: () => {}
       });
