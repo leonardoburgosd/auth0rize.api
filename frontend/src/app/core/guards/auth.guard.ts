@@ -17,6 +17,14 @@ export const authGuard: CanActivateFn = () => {
     return router.createUrlTree(['/login'], { queryParams: { reason: 'no-panel' } });
   }
 
+  // Token presente pero expirado/inválido: mostrar reautenticación en vez de login genérico.
+  if (authService.getToken() || authService.getLastKnownUser()) {
+    const lastUser = authService.expireSession();
+    return router.createUrlTree(['/login'], {
+      queryParams: { reason: 'session-expired', user: lastUser || null }
+    });
+  }
+
   return router.createUrlTree(['/login']);
 };
 
