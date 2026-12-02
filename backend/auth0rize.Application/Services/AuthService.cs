@@ -554,9 +554,24 @@ public sealed class AuthService : IAuthService
     public async Task RevokeSessionAsync(long userId, Guid sessionId, CancellationToken cancellationToken = default)
     {
         using var connection = _db.CreateConnection();
+        var session = await connection.QuerySingleOrDefaultAsync(
+            "SELECT applicationid, ipaddress, useragent FROM security.usersession WHERE id = @Id AND userid = @UserId",
+            new { Id = sessionId, UserId = userId });
+
         await connection.ExecuteAsync(
             "UPDATE security.usersession SET isactive = false, revokeddate = NOW() WHERE id = @Id AND userid = @UserId",
             new { Id = sessionId, UserId = userId });
+
+        if (session is not null)
+        {
+            long? applicationId = session.applicationid is null ? null : (long)session.applicationid;
+            await _auditService.LogAuthenticationEventAsync(
+                AuthenticationEventType.LOGOUT, success: true, userId: userId,
+                applicationId: applicationId,
+                ipAddress: (string?)session.ipaddress,
+                userAgent: (string?)session.useragent,
+                cancellationToken: cancellationToken);
+        }
     }
 
     private async Task<LoginResponse> CompleteLoginAsync(dynamic user, string clientId, string? ipAddress, string? userAgent, CancellationToken cancellationToken)

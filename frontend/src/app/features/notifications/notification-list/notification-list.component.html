@@ -54,9 +54,16 @@
             [class.border-teal-500]="unseenIds().has(item.id)"
           >
             <span
-              class="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"
+              class="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
+              [class.bg-teal-50]="item.eventType !== 'LOGOUT'"
+              [class.text-teal-600]="item.eventType !== 'LOGOUT'"
+              [class.bg-red-50]="item.eventType === 'LOGOUT'"
+              [class.text-red-600]="item.eventType === 'LOGOUT'"
             >
-              <fa-icon [icon]="faRightToBracket" class="text-[14px]" />
+              <fa-icon
+                [icon]="item.eventType === 'LOGOUT' ? faRightFromBracket : faRightToBracket"
+                class="text-[14px]"
+              />
             </span>
 
             <div class="min-w-0 flex-1">
