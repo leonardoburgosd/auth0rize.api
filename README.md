@@ -235,6 +235,28 @@ The dashboard is available at `http://localhost:4200`. It expects the API at `ht
 
 Only `ADMIN` and `SUPERADMIN` users can sign in to the dashboard. `USER` accounts authenticate through the SSO of their assigned business applications.
 
+## Docker (full stack)
+
+The root [`docker-compose.yml`](docker-compose.yml) builds and runs the whole project in containers:
+
+| Service | Built from | URL |
+|---------|-----------|-----|
+| `db` | `postgres:16-alpine` | `localhost:5433` (database `auth0rize_sso`) |
+| `api` | `backend/Dockerfile` | <http://localhost:5000> (`/health`, `/swagger`) |
+| `dashboard` | `frontend/Dockerfile` (nginx) | <http://localhost:4200> |
+
+```bash
+docker compose up -d --build
+docker compose logs -f api
+docker compose down        # add -v to also drop the database data
+```
+
+On the first start Postgres applies `backend/db.sql`, `backend/sql/stored_procedures.sql` and the migrations. The database starts empty, so open <http://localhost:4200> and complete the setup wizard to create the first administrator.
+
+The dashboard is built with the production configuration, so `apiUrl` is `/api/v1` (`frontend/src/app/environments/environment.production.ts`) and nginx proxies `/api/*` to the `api` container. Everything is served from a single origin, so no CORS configuration is involved.
+
+The database credentials (`auth0rize` / `Auth0rize_2026!`) and the JWT signing key shipped in the compose file and `appsettings.json` are development values: change them before exposing the stack outside your machine.
+
 ## API Endpoints
 
 ### Setup
