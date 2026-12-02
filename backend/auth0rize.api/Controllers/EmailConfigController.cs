@@ -14,6 +14,7 @@ public sealed class EmailConfigController : ControllerBase
     private readonly ISetupService _setupService;
     private readonly IEmailService _emailService;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IConfiguration _configuration;
 
     private const string TestHtml =
         "<div style='font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;'>" +
@@ -25,13 +26,17 @@ public sealed class EmailConfigController : ControllerBase
         IEmailConfigService emailConfigService,
         ISetupService setupService,
         IEmailService emailService,
-        IAuthorizationService authorizationService)
+        IAuthorizationService authorizationService,
+        IConfiguration configuration)
     {
         _emailConfigService = emailConfigService;
         _setupService = setupService;
         _emailService = emailService;
         _authorizationService = authorizationService;
+        _configuration = configuration;
     }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<EmailConfigResponse>), StatusCodes.Status200OK)]
@@ -46,6 +51,8 @@ public sealed class EmailConfigController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Update([FromBody] EmailConfigRequest request, CancellationToken cancellationToken)
     {
+        if (IsDemoMode())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("La configuración de correo está deshabilitada en modo demo."));
         if (await ShouldDenyAsync("administrators.update", cancellationToken)) return Forbid();
         await _emailConfigService.SaveAsync(request, cancellationToken);
         return Ok(ApiResponse<EmailConfigResponse>.Ok(_emailConfigService.Get(), "Configuración de correo guardada."));
@@ -56,6 +63,8 @@ public sealed class EmailConfigController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Test([FromBody] EmailTestRequest request, CancellationToken cancellationToken)
     {
+        if (IsDemoMode())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("La configuración de correo está deshabilitada en modo demo."));
         if (await ShouldDenyAsync("administrators.update", cancellationToken)) return Forbid();
         if (string.IsNullOrWhiteSpace(request.To))
             throw new Domain.Exceptions.ValidationException("To", "Indica un correo de destino para la prueba.");
@@ -84,6 +93,8 @@ public sealed class EmailConfigController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> Delete(CancellationToken cancellationToken)
     {
+        if (IsDemoMode())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("La configuración de correo está deshabilitada en modo demo."));
         if (await ShouldDenyAsync("administrators.update", cancellationToken)) return Forbid();
         await _emailConfigService.DeleteAsync(cancellationToken);
         return Ok(ApiResponse.Ok("Configuración de correo eliminada."));
