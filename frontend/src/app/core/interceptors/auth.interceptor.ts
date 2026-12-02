@@ -1,14 +1,24 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
+import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = localStorage.getItem('auth_token');
+  const authService = inject(AuthService);
+  const token = authService.getToken();
 
-  if (token) {
-    const cloned = req.clone({
-      setHeaders: { Authorization: `Bearer ${token}` }
-    });
-    return next(cloned);
-  }
+  const cloned = token
+    ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+    : req;
 
-  return next(req);
+  return next(cloned).pipe(
+    catchError((err: HttpErrorResponse) => {
+      // No intentar refrescar ni redirigir por fallos de los propios endpoints de autenticación.
+      const isAuthEndpoint = req.url.includes('/auth/');
+      if (err.status === 401 && !isAuthEndpoint && authService.getToken()) {
+        authService.handleSessionExpired();
+      }
+      return throwError(() => err);
+    })
+  );
 };
