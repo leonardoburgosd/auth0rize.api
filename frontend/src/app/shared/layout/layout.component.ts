@@ -23,10 +23,12 @@ import {
   faEnvelope,
   faRobot,
   faServer,
-  faClockRotateLeft
+  faClockRotateLeft,
+  faTriangleExclamation
 } from '@fortawesome/free-solid-svg-icons';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
+import { DemoModeService } from '../../core/services/demo-mode.service';
 
 interface NavItem {
   path?: string;
@@ -45,7 +47,9 @@ interface NavItem {
 export class LayoutComponent {
   private authService = inject(AuthService);
   private router = inject(Router);
+  private demoMode = inject(DemoModeService);
   user = computed(() => this.authService.currentUser());
+  isDemo = this.demoMode.isDemo;
   collapsed = signal(false);
   userMenuOpen = signal(false);
   currentUrl = signal(this.router.url);
@@ -62,6 +66,7 @@ export class LayoutComponent {
   readonly faRightFromBracket = faRightFromBracket;
   readonly faUserPen = faUserPen;
   readonly faServer = faServer;
+  readonly faTriangleExclamation = faTriangleExclamation;
 
   navItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: faHouse },

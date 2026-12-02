@@ -11,7 +11,8 @@ import {
   faCircleExclamation,
   faCircleCheck,
   faSpinner,
-  faArrowRight
+  faArrowRight,
+  faCircleInfo
 } from '@fortawesome/free-solid-svg-icons';
 import { AuthService } from '../../../core/services/auth.service';
 import { SetupService } from '../../../core/services/setup.service';
@@ -48,6 +49,8 @@ export class LoginComponent implements OnInit {
   errorMessage = signal('');
   successMessage = signal('');
   loading = signal(false);
+  showUserHint = signal(false);
+  showPassHint = signal(false);
 
   oauth: OAuthLoginParams | null = null;
   oauthHost = '';
@@ -68,6 +71,7 @@ export class LoginComponent implements OnInit {
   readonly faCircleCheck = faCircleCheck;
   readonly faSpinner = faSpinner;
   readonly faArrowRight = faArrowRight;
+  readonly faCircleInfo = faCircleInfo;
 
   private authService = inject(AuthService);
   private setupService = inject(SetupService);

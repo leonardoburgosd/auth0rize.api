@@ -130,3 +130,13 @@ body.editor-resizing {
 body.editor-resizing iframe {
   pointer-events: none;
 }
+
+/* Demo mode: block interaction with inputs/buttons in locked views */
+.demo-locked input,
+.demo-locked select,
+.demo-locked textarea,
+.demo-locked button {
+  pointer-events: none !important;
+  opacity: 0.6;
+  cursor: not-allowed;
+}

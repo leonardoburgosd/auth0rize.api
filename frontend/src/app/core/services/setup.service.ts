@@ -14,6 +14,7 @@ export interface SetupStatus {
   hasActiveSuperadmin: boolean;
   hasPendingSuperadmin: boolean;
   smtpConfigured?: boolean;
+  isDemo?: boolean;
 }
 
 export interface SetupInitializeData {

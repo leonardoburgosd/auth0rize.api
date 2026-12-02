@@ -175,7 +175,18 @@
       </div>
     </header>
     <main class="flex-1 bg-[#f3f4f6] p-7 px-8">
-      <router-outlet />
+      @if (isDemo()) {
+        <div class="mb-4 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+          <fa-icon [icon]="faTriangleExclamation" class="mt-0.5" />
+          <span>
+            <strong>Modo demo:</strong> las modificaciones están deshabilitadas. No se pueden crear,
+            editar ni eliminar usuarios, dominios, negocios, aplicaciones ni configuraciones.
+          </span>
+        </div>
+      }
+      <div [class.demo-locked]="isDemo()">
+        <router-outlet />
+      </div>
     </main>
   </div>
 </div>
