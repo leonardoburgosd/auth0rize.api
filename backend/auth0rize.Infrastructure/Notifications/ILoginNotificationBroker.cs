@@ -7,5 +7,6 @@ public interface ILoginNotificationBroker
 {
     void Publish(LoginNotification notification);
 
-    LoginNotificationSubscription Subscribe();
+    /// <param name="filter">Si se indica, el suscriptor solo recibe los ingresos que cumplan la condición.</param>
+    LoginNotificationSubscription Subscribe(Func<LoginNotification, bool>? filter = null);
 }

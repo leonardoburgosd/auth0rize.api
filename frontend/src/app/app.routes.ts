@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, emailSettingsGuard, loginGuard, noAuthGuard, superAdminGuard } from './core/guards/auth.guard';
+import { authGuard, emailSettingsGuard, loginGuard, noAuthGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -55,8 +55,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/notifications/notification-list/notification-list.component').then(
             m => m.NotificationListComponent
-          ),
-        canActivate: [superAdminGuard]
+          )
       },
       {
         path: 'users',

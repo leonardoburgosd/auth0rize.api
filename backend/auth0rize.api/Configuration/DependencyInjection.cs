@@ -146,12 +146,14 @@ public static class DependencyInjection
             "admin.panel"
         };
 
-        // Las notificaciones de ingreso son exclusivas de los superadministradores.
+        // Las notificaciones las consumen los usuarios del panel: el superadministrador ve todo y
+        // el administrador solo los ingresos de los usuarios de sus dominios.
         services.AddAuthorization(options =>
         {
-            options.AddPolicy("notifications.superadmin", policy =>
+            options.AddPolicy("notifications.read", policy =>
             {
                 policy.RequireAssertion(context =>
+                    context.User.HasClaim(claim => claim.Type == "panel_access" && claim.Value == "true") ||
                     context.User.HasClaim(claim => claim.Type == "is_system_owner" && claim.Value == "true") ||
                     context.User.HasClaim(claim => claim.Type == "user_type" &&
                         string.Equals(claim.Value, "SUPERADMIN", StringComparison.OrdinalIgnoreCase)));
