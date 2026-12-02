@@ -81,10 +81,20 @@ export class LoginComponent implements OnInit {
   private readonly oauthBaseUrl = environment.apiUrl.replace(/\/api\/v1\/?$/, '');
 
   ngOnInit(): void {
-    if (this.route.snapshot.queryParamMap.get('reason') === 'no-panel') {
+    const reason = this.route.snapshot.queryParamMap.get('reason');
+    if (reason === 'no-panel') {
       this.errorMessage.set(
         'Tu cuenta no tiene acceso al panel administrativo. Inicia sesión desde la aplicación que tienes asignada.'
       );
+    }
+    if (reason === 'session-expired') {
+      const known = this.route.snapshot.queryParamMap.get('user') || this.authService.getLastKnownUser();
+      if (known) {
+        this.email = known;
+        // Se muestra directamente la vista de contraseña (y luego el segundo factor si aplica).
+        this.step.set(2);
+      }
+      this.errorMessage.set('Tu sesión ha expirado. Ingresa tu contraseña para continuar.');
     }
     this.readOAuthParams();
     this.checkEnvironment();
