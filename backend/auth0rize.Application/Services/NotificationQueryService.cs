@@ -11,6 +11,7 @@ namespace Auth0rize.Application.Services;
 public sealed class NotificationQueryService : INotificationQueryService
 {
     private const int MaxItems = 15;
+    private const int MaxPageSize = 100;
 
     private readonly IPostgresConnectionFactory _db;
 
@@ -42,6 +43,38 @@ public sealed class NotificationQueryService : INotificationQueryService
             Items = items,
             UnreadCount = Math.Max(unread, 0),
             TotalCount = total
+        };
+    }
+
+    public async Task<PagedResponse<LoginNotification>> GetLoginNotificationsPageAsync(
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var safePage = page < 1 ? 1 : page;
+        var safePageSize = pageSize < 1 ? 20 : Math.Min(pageSize, MaxPageSize);
+
+        using var c = _db.CreateConnection();
+
+        var rows = await c.QueryAsync(NotificationQueries.GetLoginNotificationsPaged, new
+        {
+            PageSize = safePageSize,
+            Offset = (safePage - 1) * safePageSize
+        });
+
+        var items = rows
+            .Select(row => (LoginNotification)LoginNotificationMapper.Map(row))
+            .ToList();
+
+        var total = await c.ExecuteScalarAsync<long>(NotificationQueries.CountLoginNotifications);
+
+        return new PagedResponse<LoginNotification>
+        {
+            Items = items,
+            Page = safePage,
+            PageSize = safePageSize,
+            TotalItems = total,
+            TotalPages = (int)Math.Ceiling((double)total / safePageSize)
         };
     }
 }
