@@ -11,13 +11,17 @@ namespace Auth0rize.Api.Controllers;
 public sealed class SetupController : ControllerBase
 {
     private readonly ISetupService _setupService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<SetupController> _logger;
 
-    public SetupController(ISetupService setupService, ILogger<SetupController> logger)
+    public SetupController(ISetupService setupService, IConfiguration configuration, ILogger<SetupController> logger)
     {
         _setupService = setupService;
+        _configuration = configuration;
         _logger = logger;
     }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     [HttpGet("status")]
     [AllowAnonymous]
@@ -56,6 +60,12 @@ public sealed class SetupController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> ConfirmMfa([FromBody] SetupConfirmMfaRequest request, CancellationToken cancellationToken)
     {
+        if (IsDemoMode())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("MFA setup is disabled in demo mode."));
+        }
+
         await _setupService.ConfirmMfaAsync(request, cancellationToken);
         return Ok(ApiResponse.Ok("MFA configured. Account activated. You can now sign in."));
     }

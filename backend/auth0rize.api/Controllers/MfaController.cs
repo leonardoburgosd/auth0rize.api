@@ -12,19 +12,29 @@ namespace Auth0rize.Api.Controllers;
 public sealed class MfaController : ControllerBase
 {
     private readonly IMfaApplicationService _mfaService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<MfaController> _logger;
 
-    public MfaController(IMfaApplicationService mfaService, ILogger<MfaController> logger)
+    public MfaController(IMfaApplicationService mfaService, IConfiguration configuration, ILogger<MfaController> logger)
     {
         _mfaService = mfaService;
+        _configuration = configuration;
         _logger = logger;
     }
+
+    private bool IsDemoMode() => _configuration.GetValue<bool>("Demo:Enabled");
 
     [HttpPost("setup")]
     [Authorize]
     [ProducesResponseType(typeof(ApiResponse<MfaSetupResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Setup([FromBody] MfaSetupRequest request, CancellationToken cancellationToken)
     {
+        if (IsDemoMode())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("MFA setup is disabled in demo mode."));
+        }
+
         var result = await _mfaService.SetupAsync(request, cancellationToken);
         return Ok(ApiResponse<MfaSetupResponse>.Ok(result));
     }
@@ -35,6 +45,12 @@ public sealed class MfaController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Confirm([FromBody] MfaConfirmRequest request, CancellationToken cancellationToken)
     {
+        if (IsDemoMode())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("MFA confirmation is disabled in demo mode."));
+        }
+
         await _mfaService.ConfirmAsync(request, cancellationToken);
         return Ok(ApiResponse.Ok("MFA confirmed successfully."));
     }
