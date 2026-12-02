@@ -119,16 +119,25 @@ export class AuthService {
   }
 
   /**
-   * Sesión expirada o rechazada por el servidor: conserva el usuario para pedir solo la contraseña
-   * (y el segundo factor si aplica) en lugar de obligar a identificar la cuenta de nuevo.
+   * Limpia la sesión expirada conservando el último usuario identificado para reautenticar.
+   * Devuelve el usuario a mostrar en el login, o null si no hay contexto previo.
    */
-  handleSessionExpired(): void {
-    if (!this.getToken() && !this.currentUser()) return;
+  expireSession(): string | null {
     const lastUser = this.currentUser()?.email || this.currentUser()?.userName || this.getLastKnownUser();
     this.clearSessionData();
     if (lastUser) {
       try { localStorage.setItem(this.LAST_USER_KEY, lastUser); } catch {}
     }
+    return lastUser;
+  }
+
+  /**
+   * Sesión expirada o rechazada por el servidor: conserva el usuario para pedir solo la contraseña
+   * (y el segundo factor si aplica) en lugar de obligar a identificar la cuenta de nuevo.
+   */
+  handleSessionExpired(): void {
+    if (!this.getToken() && !this.currentUser()) return;
+    const lastUser = this.expireSession();
     this.router.navigate(['/login'], {
       queryParams: { reason: 'session-expired', user: lastUser || null }
     });
