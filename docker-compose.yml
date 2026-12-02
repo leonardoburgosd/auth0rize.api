@@ -1,0 +1,63 @@
+# Full Auth0rize stack: PostgreSQL + ASP.NET Core API + Angular dashboard.
+#
+#   docker compose up -d --build     # dashboard on http://localhost:4200
+#   docker compose logs -f api
+#   docker compose down              # add -v to drop the database volume
+#
+# The first start of the db service applies backend/db.sql and the stored
+# procedures (db.sql already contains the schema changes under
+# backend/sql/migrations). The demo accounts are not seeded: the first visit to
+# the dashboard runs the setup wizard (/api/v1/setup/initialize).
+
+name: auth0rize
+
+services:
+  db:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "port=5433"]
+    environment:
+      POSTGRES_DB: auth0rize_sso
+      POSTGRES_USER: auth0rize
+      POSTGRES_PASSWORD: Auth0rize_2026!
+    ports:
+      - "5433:5433"
+    volumes:
+      - auth0rize-pgdata:/var/lib/postgresql/data
+      - ./backend/db.sql:/docker-entrypoint-initdb.d/01-db.sql:ro
+      - ./backend/sql/stored_procedures.sql:/docker-entrypoint-initdb.d/02-stored_procedures.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth0rize -d auth0rize_sso -p 5433"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Development keeps the local HTTPS redirect out of the way; the API is
+      # only reachable through the dashboard's nginx proxy or localhost:5000.
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__Default: "Host=db;Port=5433;Database=auth0rize_sso;Username=auth0rize;Password=Auth0rize_2026!"
+    ports:
+      - "5000:5000"
+    volumes:
+      - auth0rize-logs:/app/logs
+
+  dashboard:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "4200:80"
+
+volumes:
+  auth0rize-pgdata:
+  auth0rize-logs:

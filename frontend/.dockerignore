@@ -1,0 +1,9 @@
+# Keep the build context small: dependencies and build output are produced
+# inside the image, and node_modules_broken is a local leftover directory.
+node_modules_broken
+node_modules
+dist
+.angular
+ng_serve.log
+.git
+.vscode
