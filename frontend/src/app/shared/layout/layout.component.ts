@@ -51,6 +51,11 @@ export class LayoutComponent {
   private destroyRef = inject(DestroyRef);
   user = computed(() => this.authService.currentUser());
   notifications = inject(NotificationService);
+  // Las notificaciones de ingreso solo se muestran a los superadministradores.
+  canSeeNotifications = computed(() => {
+    this.user();
+    return this.authService.isSuperAdmin();
+  });
   collapsed = signal(false);
   userMenuOpen = signal(false);
   notificationsOpen = signal(false);
