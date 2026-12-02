@@ -43,6 +43,11 @@ try
     app.UseSwagger();
     app.UseSwaggerUI();
 
+    // The Docker image copies the built dashboard into wwwroot, so the API and
+    // the SPA are served by the same process and origin (no CORS, no nginx).
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
     if (!app.Environment.IsDevelopment())
     {
         app.UseHttpsRedirection();
@@ -53,6 +58,22 @@ try
     app.UseAuthorization();
     app.MapControllers();
     app.MapHealthChecks("/health");
+
+    // Angular router fallback. Unknown /api routes keep returning 404 instead of
+    // the SPA shell, and without wwwroot (dotnet run / ng serve) everything
+    // stays a plain 404.
+    var spaIndex = Path.Combine(app.Environment.WebRootPath ?? string.Empty, "index.html");
+    app.MapFallback(async context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") || !File.Exists(spaIndex))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(spaIndex);
+    });
 
     app.Run();
 }

@@ -1,0 +1,14 @@
+# Dependencies and build output are produced inside the image.
+.git
+.gitignore
+.freebuff
+**/node_modules
+**/node_modules_broken
+**/dist
+**/.angular
+**/bin
+**/obj
+**/logs
+**/.vs
+**/TestResults
+frontend/ng_serve.log
