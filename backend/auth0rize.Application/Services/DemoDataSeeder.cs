@@ -86,13 +86,19 @@ public sealed class DemoDataSeeder(
             @"SELECT Id FROM security.""user"" WHERE LOWER(UserName) = LOWER(@UserName) AND IsDeleted = FALSE",
             new { UserName = OwnerUserName });
 
+        // Repartir el alta del propietario en el tiempo para que la gráfica de
+        // usuarios por mes no quede concentrada en un solo mes.
+        await connection.ExecuteAsync(
+            @"UPDATE security.""user"" SET RegistrationDate = NOW() - INTERVAL '6 months' WHERE Id = @Id",
+            new { Id = ownerId });
+
         var appAdminId = await EnsureUserAsync(
             connection, AppAdminUserName, AppAdminEmail, AppAdminPassword,
-            "Demo", "Administrador de Portal", "ADMIN", cancellationToken);
+            "Demo", "Administrador de Portal", "ADMIN", 3, cancellationToken);
 
         var portalUserId = await EnsureUserAsync(
             connection, PortalUserName, PortalUserEmail, PortalUserPassword,
-            "Demo", "Usuario de Portal", "USER", cancellationToken);
+            "Demo", "Usuario de Portal", "USER", 1, cancellationToken);
 
         await GrantApplicationAsync(connection, ownerId, dashboardAppId, null);
         await GrantApplicationAsync(connection, appAdminId, dashboardAppId, null);
@@ -176,7 +182,8 @@ public sealed class DemoDataSeeder(
         string firstName,
         string lastName,
         string userTypeCode,
-        CancellationToken cancellationToken)
+        int registrationMonthsAgo = 0,
+        CancellationToken cancellationToken = default)
     {
         var userTypeId = await connection.ExecuteScalarAsync<short>(
             "SELECT Id FROM security.UserType WHERE Code = @Code",
@@ -219,9 +226,11 @@ public sealed class DemoDataSeeder(
         return await connection.ExecuteScalarAsync<long>(
             @"INSERT INTO security.""user""
                 (Email, UserName, PasswordHash, FirstName, LastName, UserTypeId,
-                 IsActive, IsConfirmed, IsDoubleFactorActive, IsSystemOwner, IsDeleted)
+                 IsActive, IsConfirmed, IsDoubleFactorActive, IsSystemOwner, IsDeleted,
+                 RegistrationDate)
               VALUES (@Email, @UserName, @PasswordHash, @FirstName, @LastName, @UserTypeId,
-                      TRUE, TRUE, FALSE, FALSE, FALSE)
+                      TRUE, TRUE, FALSE, FALSE, FALSE,
+                      NOW() - (@MonthsAgo::text || ' months')::interval)
               RETURNING Id",
             new
             {
@@ -230,7 +239,8 @@ public sealed class DemoDataSeeder(
                 PasswordHash = passwordHash,
                 FirstName = firstName,
                 LastName = lastName,
-                UserTypeId = userTypeId
+                UserTypeId = userTypeId,
+                MonthsAgo = registrationMonthsAgo
             });
     }
 
