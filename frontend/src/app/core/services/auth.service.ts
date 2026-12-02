@@ -12,6 +12,7 @@ export class AuthService {
   private readonly TOKEN_KEY = 'auth_token';
   private readonly REFRESH_TOKEN_KEY = 'refresh_token';
   private readonly USER_KEY = 'auth_user';
+  private readonly LAST_USER_KEY = 'auth_last_user';
 
   currentUser = signal<User | null>(this.loadUser());
   isAuthenticated = computed(() => !!this.currentUser());
@@ -111,11 +112,39 @@ export class AuthService {
   }
 
   private clearSession(): void {
+    this.clearSessionData();
+    this.router.navigate(['/login']);
+  }
+
+  private clearSessionData(): void {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.REFRESH_TOKEN_KEY);
     localStorage.removeItem(this.USER_KEY);
     this.currentUser.set(null);
-    this.router.navigate(['/login']);
+  }
+
+  /**
+   * Sesión expirada o rechazada por el servidor: conserva el usuario para pedir solo la contraseña
+   * (y el segundo factor si aplica) en lugar de obligar a identificar la cuenta de nuevo.
+   */
+  handleSessionExpired(): void {
+    if (!this.getToken() && !this.currentUser()) return;
+    const lastUser = this.currentUser()?.email || this.currentUser()?.userName || this.getLastKnownUser();
+    this.clearSessionData();
+    if (lastUser) {
+      try { localStorage.setItem(this.LAST_USER_KEY, lastUser); } catch {}
+    }
+    this.router.navigate(['/login'], {
+      queryParams: { reason: 'session-expired', user: lastUser || null }
+    });
+  }
+
+  getLastKnownUser(): string | null {
+    try { return localStorage.getItem(this.LAST_USER_KEY); } catch { return null; }
+  }
+
+  clearLastKnownUser(): void {
+    try { localStorage.removeItem(this.LAST_USER_KEY); } catch {}
   }
 
   getToken(): string | null {
@@ -178,6 +207,7 @@ export class AuthService {
     };
     localStorage.setItem(this.USER_KEY, JSON.stringify(user));
     this.currentUser.set(user);
+    try { localStorage.setItem(this.LAST_USER_KEY, data.email || data.userName); } catch {}
   }
 
   private loadUser(): User | null {
