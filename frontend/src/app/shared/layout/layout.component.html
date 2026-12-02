@@ -213,9 +213,16 @@
                           (click)="openNotification(item)"
                         >
                           <span
-                            class="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-600"
+                            class="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full"
+                            [class.bg-teal-50]="item.eventType !== 'LOGOUT'"
+                            [class.text-teal-600]="item.eventType !== 'LOGOUT'"
+                            [class.bg-red-50]="item.eventType === 'LOGOUT'"
+                            [class.text-red-600]="item.eventType === 'LOGOUT'"
                           >
-                            <fa-icon [icon]="faRightToBracket" class="text-[13px]" />
+                            <fa-icon
+                              [icon]="item.eventType === 'LOGOUT' ? faRightFromBracket : faRightToBracket"
+                              class="text-[13px]"
+                            />
                           </span>
                           <span class="min-w-0 flex-1">
                             <span class="block truncate text-[13px] font-semibold text-slate-900">

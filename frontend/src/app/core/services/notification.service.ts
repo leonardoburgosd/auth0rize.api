@@ -9,6 +9,7 @@ export type LoginNotificationSource = 'PLATFORM' | 'APPLICATION' | 'UNKNOWN';
 
 export interface LoginNotification {
   id: number;
+  eventType: string;
   userId: number | null;
   userName: string;
   userEmail: string;

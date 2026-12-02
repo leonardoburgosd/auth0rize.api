@@ -207,7 +207,8 @@ export class LayoutComponent {
       notification.source === 'PLATFORM'
         ? 'Plataforma'
         : notification.applicationName || 'Aplicación';
-    return `Inició sesión · ${this.userTypeLabel(notification.userTypeCode)} · ${origin}`;
+    const action = notification.eventType === 'LOGOUT' ? 'Cerró sesión' : 'Inició sesión';
+    return `${action} · ${this.userTypeLabel(notification.userTypeCode)} · ${origin}`;
   }
 
   userTypeLabel(code: string): string {
