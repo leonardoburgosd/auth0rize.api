@@ -52,6 +52,8 @@ export class NotificationService {
 
   readonly items = signal<LoginNotification[]>([]);
   readonly unreadCount = signal(0);
+  /** Umbral de lectura persistido; los ingresos posteriores a este instante se consideran no vistos. */
+  readonly lastSeen = signal<string | null>(null);
 
   /** Texto del globo rojo: vacío sin notificaciones nuevas, tope de 99 y "+99" por encima. */
   readonly badgeLabel = computed(() => {
@@ -119,6 +121,16 @@ export class NotificationService {
     const seen = newest ? new Date(newest).toISOString() : new Date().toISOString();
     this.setLastSeen(seen);
     this.unreadCount.set(0);
+  }
+
+  /** Indica si el ingreso es posterior al último visto. */
+  isUnread(notification: LoginNotification): boolean {
+    const seen = this.lastSeen();
+    if (!seen) return false;
+    const seenMs = Date.parse(seen);
+    const itemMs = Date.parse(notification.registrationDate);
+    if (!Number.isFinite(seenMs) || !Number.isFinite(itemMs)) return false;
+    return itemMs > seenMs;
   }
 
   private connect(): void {
@@ -195,6 +207,7 @@ export class NotificationService {
   }
 
   private setLastSeen(value: string): void {
+    this.lastSeen.set(value);
     try {
       localStorage.setItem(this.lastSeenKey(), value);
     } catch {
@@ -203,7 +216,11 @@ export class NotificationService {
   }
 
   private ensureLastSeen(): void {
-    if (this.getLastSeen()) return;
+    const stored = this.getLastSeen();
+    if (stored) {
+      this.lastSeen.set(stored);
+      return;
+    }
     this.setLastSeen(new Date().toISOString());
   }
 }
