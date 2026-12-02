@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Auth0rize.Application.DTOs.Responses;
 using Auth0rize.Application.Interfaces;
@@ -11,7 +12,7 @@ namespace Auth0rize.Api.Controllers;
 [ApiController]
 [Route("api/v1/[controller]")]
 [Authorize]
-[Authorize(Policy = "notifications.superadmin")]
+[Authorize(Policy = "notifications.read")]
 public sealed class NotificationController : ControllerBase
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -27,7 +28,10 @@ public sealed class NotificationController : ControllerBase
         _broker = broker;
     }
 
-    /// <summary>Últimos ingresos registrados (máximo 15) y total sin leer desde <paramref name="since"/>.</summary>
+    /// <summary>
+    /// Últimos ingresos registrados (máximo 15) y total sin leer desde <paramref name="since"/>.
+    /// El superadministrador ve todo; el administrador solo los usuarios de sus dominios.
+    /// </summary>
     [HttpGet("logins")]
     [ProducesResponseType(typeof(ApiResponse<LoginNotificationListResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLoginNotifications(
@@ -35,7 +39,10 @@ public sealed class NotificationController : ControllerBase
         [FromQuery] DateTime? since = null,
         CancellationToken cancellationToken = default)
     {
-        var result = await _notificationQueryService.GetLoginNotificationsAsync(limit, since, cancellationToken);
+        var scope = await ResolveScopeAsync(cancellationToken);
+        if (scope is null) return Forbid();
+
+        var result = await _notificationQueryService.GetLoginNotificationsAsync(scope, limit, since, cancellationToken);
         return Ok(ApiResponse<LoginNotificationListResponse>.Ok(result));
     }
 
@@ -47,7 +54,10 @@ public sealed class NotificationController : ControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await _notificationQueryService.GetLoginNotificationsPageAsync(page, pageSize, cancellationToken);
+        var scope = await ResolveScopeAsync(cancellationToken);
+        if (scope is null) return Forbid();
+
+        var result = await _notificationQueryService.GetLoginNotificationsPageAsync(scope, page, pageSize, cancellationToken);
         return Ok(ApiResponse<PagedResponse<LoginNotification>>.Ok(result));
     }
 
@@ -55,12 +65,20 @@ public sealed class NotificationController : ControllerBase
     [HttpGet("logins/stream")]
     public async Task StreamLoginNotifications(CancellationToken cancellationToken)
     {
+        var scope = await ResolveScopeAsync(cancellationToken);
+        if (scope is null)
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
         Response.StatusCode = StatusCodes.Status200OK;
         Response.ContentType = "text/event-stream; charset=utf-8";
         Response.Headers["Cache-Control"] = "no-cache, no-store";
         Response.Headers["X-Accel-Buffering"] = "no";
 
-        using var subscription = _broker.Subscribe();
+        // Cada conexión recibe únicamente los ingresos que su alcance permite.
+        using var subscription = _broker.Subscribe(scope.Allows);
 
         try
         {
@@ -108,4 +126,23 @@ public sealed class NotificationController : ControllerBase
             // Conexión perdida con el cliente.
         }
     }
+
+    private async Task<NotificationAccessScope?> ResolveScopeAsync(CancellationToken cancellationToken)
+    {
+        var userId = GetUserId(User);
+        if (userId is null) return null;
+
+        return await _notificationQueryService.ResolveScopeAsync(userId.Value, IsSuperAdmin(User), cancellationToken);
+    }
+
+    private static long? GetUserId(ClaimsPrincipal user)
+    {
+        var raw = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
+        return long.TryParse(raw, out var userId) ? userId : null;
+    }
+
+    private static bool IsSuperAdmin(ClaimsPrincipal user) =>
+        user.HasClaim(claim => claim.Type == "is_system_owner" && claim.Value == "true") ||
+        user.HasClaim(claim => claim.Type == "user_type" &&
+            string.Equals(claim.Value, "SUPERADMIN", StringComparison.OrdinalIgnoreCase));
 }

@@ -55,10 +55,10 @@ export class LayoutComponent {
   user = computed(() => this.authService.currentUser());
   isDemo = this.demoMode.isDemo;
   notifications = inject(NotificationService);
-  // Las notificaciones de ingreso solo se muestran a los superadministradores.
+  // El superadministrador ve todos los ingresos y el administrador solo los de sus dominios.
   canSeeNotifications = computed(() => {
     this.user();
-    return this.authService.isSuperAdmin();
+    return this.authService.isPanelUser();
   });
   collapsed = signal(false);
   userMenuOpen = signal(false);

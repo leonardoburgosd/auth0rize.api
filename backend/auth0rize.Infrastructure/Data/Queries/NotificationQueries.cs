@@ -14,7 +14,14 @@ public static class NotificationQueries
                    WHEN a.Id IS NULL THEN 'UNKNOWN'
                    WHEN LOWER(a.ClientId) = 'auth0rize-dashboard' THEN 'PLATFORM'
                    ELSE 'APPLICATION'
-               END AS ""Source""";
+               END AS ""Source"",
+               COALESCE((
+                   SELECT array_agg(ud.DomainId)
+                   FROM security.""userdomain"" ud
+                   WHERE ud.UserId = ae.UserId
+                     AND ud.IsActive = TRUE
+                     AND ud.IsDeleted = FALSE
+               ), ARRAY[]::BIGINT[]) AS ""DomainIds""";
 
     private const string LoginNotificationJoins = @"
         FROM history.AuthenticationEvent ae
@@ -24,17 +31,28 @@ public static class NotificationQueries
         LEFT JOIN security.Domain d ON d.Id = ae.DomainId
         LEFT JOIN organization.Company c ON c.Id = ae.CompanyId";
 
+    /// <summary>El superadministrador ve todo; el administrador solo los ingresos de usuarios de sus dominios.</summary>
+    private const string ScopePredicate = @"
+          AND (CAST(@AllDomains AS BOOLEAN) = TRUE OR EXISTS (
+                  SELECT 1
+                  FROM security.""userdomain"" scopeUd
+                  WHERE scopeUd.UserId = ae.UserId
+                    AND scopeUd.IsActive = TRUE
+                    AND scopeUd.IsDeleted = FALSE
+                    AND scopeUd.DomainId = ANY(@DomainIds)
+              ))";
+
     public const string GetLoginNotifications = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"
-        WHERE ae.EventType = 'LOGIN_SUCCESS'
+        WHERE ae.EventType = 'LOGIN_SUCCESS'" + ScopePredicate + @"
         ORDER BY ae.RegistrationDate DESC
         LIMIT @Limit";
 
     public const string GetLoginNotificationsPaged = @"
         SELECT" + LoginNotificationColumns + @"
         " + LoginNotificationJoins + @"
-        WHERE ae.EventType = 'LOGIN_SUCCESS'
+        WHERE ae.EventType = 'LOGIN_SUCCESS'" + ScopePredicate + @"
         ORDER BY ae.RegistrationDate DESC
         LIMIT @PageSize OFFSET @Offset";
 
@@ -47,10 +65,17 @@ public static class NotificationQueries
         SELECT COUNT(*)
         FROM history.AuthenticationEvent ae
         WHERE ae.EventType = 'LOGIN_SUCCESS'
-          AND (CAST(@Since AS TIMESTAMPTZ) IS NULL OR ae.RegistrationDate > CAST(@Since AS TIMESTAMPTZ))";
+          AND (CAST(@Since AS TIMESTAMPTZ) IS NULL OR ae.RegistrationDate > CAST(@Since AS TIMESTAMPTZ))" + ScopePredicate;
 
     public const string CountLoginNotifications = @"
         SELECT COUNT(*)
         FROM history.AuthenticationEvent ae
-        WHERE ae.EventType = 'LOGIN_SUCCESS'";
+        WHERE ae.EventType = 'LOGIN_SUCCESS'" + ScopePredicate;
+
+    public const string GetUserDomainIds = @"
+        SELECT DISTINCT ud.DomainId
+        FROM security.""userdomain"" ud
+        WHERE ud.UserId = @UserId
+          AND ud.IsActive = TRUE
+          AND ud.IsDeleted = FALSE";
 }

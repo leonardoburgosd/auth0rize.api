@@ -66,8 +66,8 @@ export class NotificationService {
   private started = false;
 
   start(): void {
-    // Solo los superadministradores reciben notificaciones de ingreso.
-    if (this.started || !this.authService.getToken() || !this.authService.isSuperAdmin()) return;
+    // El API acota los ingresos al alcance del usuario (todo o sus dominios).
+    if (this.started || !this.authService.getToken() || !this.authService.isPanelUser()) return;
     this.started = true;
     this.ensureLastSeen();
     this.load();
@@ -86,7 +86,7 @@ export class NotificationService {
 
   /** Recarga la lista y el conteo sin leer (usado también por el sondeo de respaldo). */
   load(): void {
-    if (!this.authService.getToken() || !this.authService.isSuperAdmin()) return;
+    if (!this.authService.getToken() || !this.authService.isPanelUser()) return;
 
     let params = new HttpParams().set('limit', this.MAX_ITEMS.toString());
     const since = this.getLastSeen();

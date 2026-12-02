@@ -55,14 +55,6 @@ export const noAuthGuard: CanActivateFn = (_route, state) => {
   return router.createUrlTree(['/dashboard']);
 };
 
-/** Las notificaciones de ingreso son exclusivas de los superadministradores. */
-export const superAdminGuard: CanActivateFn = () => {
-  const authService = inject(AuthService);
-  const router = inject(Router);
-
-  return authService.isSuperAdmin() ? true : router.createUrlTree(['/dashboard']);
-};
-
 export const emailSettingsGuard: CanActivateFn = () => {
   const setupService = inject(SetupService);
   const authService = inject(AuthService);
