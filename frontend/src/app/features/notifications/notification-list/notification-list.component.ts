@@ -12,7 +12,8 @@ import {
   faEye,
   faMobileScreenButton,
   faRightToBracket,
-  faRightFromBracket
+  faRightFromBracket,
+  faTriangleExclamation
 } from '@fortawesome/free-solid-svg-icons';
 import {
   LoginNotification,
@@ -39,6 +40,7 @@ export class NotificationListComponent implements OnInit {
   readonly faMobileScreenButton = faMobileScreenButton;
   readonly faRightToBracket = faRightToBracket;
   readonly faRightFromBracket = faRightFromBracket;
+  readonly faTriangleExclamation = faTriangleExclamation;
   readonly faEye = faEye;
 
   readonly pageSizeOptions = [10, 20, 50];
@@ -108,7 +110,12 @@ export class NotificationListComponent implements OnInit {
   }
 
   subtitle(notification: LoginNotification): string {
-    const action = notification.eventType === 'LOGOUT' ? 'Cerró sesión' : 'Inició sesión';
+    const action =
+    notification.eventType === 'LOGOUT'
+      ? 'Cerró sesión'
+      : notification.eventType === 'LOGIN_FAILED'
+        ? 'Intento fallido de inicio de sesión'
+        : 'Inició sesión';
     return `${action} · ${this.userTypeLabel(notification.userTypeCode)} · ${this.sourceLabel(notification)}`;
   }
 
