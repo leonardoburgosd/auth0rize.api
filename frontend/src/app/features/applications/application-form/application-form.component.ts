@@ -8,7 +8,9 @@ import {
   faXmark,
   faPlus,
   faTrash,
-  faCircleExclamation
+  faCircleExclamation,
+  faCopy,
+  faCheck
 } from '@fortawesome/free-solid-svg-icons';
 import { ApplicationService } from '../../../core/services/application.service';
 
@@ -34,6 +36,8 @@ export class ApplicationFormComponent implements OnInit {
   readonly faPlus = faPlus;
   readonly faTrash = faTrash;
   readonly faCircleExclamation = faCircleExclamation;
+  readonly faCopy = faCopy;
+  readonly faCheck = faCheck;
 
   isEdit = signal(false);
   appId = signal<number | null>(null);
@@ -41,6 +45,7 @@ export class ApplicationFormComponent implements OnInit {
   error = signal('');
   redirectUris = signal<any[]>([]);
   newUri = signal('');
+  copiedClientId = signal(false);
 
   form = this.fb.group({
     name: ['', Validators.required],
@@ -60,6 +65,22 @@ export class ApplicationFormComponent implements OnInit {
       this.form.get('clientSecret')?.clearValidators();
       this.form.get('clientSecret')?.updateValueAndValidity();
     }
+  }
+
+  copyClientId(): void {
+    const clientId = (this.form.get('clientId')?.value || '').trim();
+    const clipboard = navigator.clipboard;
+    if (!clientId || !clipboard) return;
+
+    clipboard
+      .writeText(clientId)
+      .then(() => {
+        this.copiedClientId.set(true);
+        setTimeout(() => this.copiedClientId.set(false), 2500);
+      })
+      .catch(() => {
+        // Sin permiso de portapapeles: el Client ID queda visible para copiarlo a mano.
+      });
   }
 
   loadApp(id: number): void {

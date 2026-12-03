@@ -39,6 +39,12 @@ public sealed class DemoDataSeeder(
 
     public const string PortalClientId = "portal-clientes";
 
+    /// <summary>
+    /// Redirect URI del portal desplegado en Render (rama render-demo). Sin ella el
+    /// flujo OAuth de "Portal Clientes" responde redirect_uri_mismatch.
+    /// </summary>
+    public const string PortalRedirectUri = "https://auth0rize-app.onrender.com";
+
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         using var connection = db.CreateConnection();
@@ -73,6 +79,14 @@ public sealed class DemoDataSeeder(
               VALUES ('Portal Clientes', 'Aplicación de demostración para usuarios finales.', @ClientId, FALSE, TRUE)
               ON CONFLICT (ClientId) DO NOTHING",
             new { ClientId = PortalClientId });
+
+        await connection.ExecuteAsync(
+            @"INSERT INTO application.ApplicationRedirectUri (ApplicationId, RedirectUri, IsActive)
+              SELECT Id, @RedirectUri, TRUE
+              FROM application.Application
+              WHERE ClientId = @ClientId
+              ON CONFLICT (ApplicationId, RedirectUri) DO NOTHING",
+            new { ClientId = PortalClientId, RedirectUri = PortalRedirectUri });
 
         var dashboardAppId = await connection.ExecuteScalarAsync<long>(
             "SELECT Id FROM application.Application WHERE ClientId = 'auth0rize-dashboard'");
