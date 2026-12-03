@@ -35,11 +35,27 @@ export const loginGuard: CanActivateFn = () => {
   return setupService.getStatus().pipe(
     map(res => {
       const s = res.data;
+      // En modo demo las cuentas ya las crea el seeder del backend, así que la
+      // configuración inicial (que exige configurar el correo) no aplica.
+      if (s?.isDemo) return true;
       if (s && !s.hasActiveSuperadmin && !s.hasPendingSuperadmin) {
         return router.createUrlTree(['/setup']);
       }
       return true;
     }),
+    catchError(() => of(true))
+  );
+};
+
+export const setupGuard: CanActivateFn = () => {
+  const setupService = inject(SetupService);
+  const router = inject(Router);
+
+  // En modo demo no se muestra el asistente de configuración inicial: las
+  // cuentas de demostración existen desde el arranque y el correo no se puede
+  // configurar (la API responde 403 en modo demo).
+  return setupService.getStatus().pipe(
+    map(res => (res.data?.isDemo ? router.createUrlTree(['/login']) : true)),
     catchError(() => of(true))
   );
 };

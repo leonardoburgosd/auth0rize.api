@@ -45,7 +45,9 @@ export class SetupCreateComponent {
       next: res => {
         const s = res.data;
         this.hasUser.set(!!s && (s.hasActiveSuperadmin || s.hasPendingSuperadmin));
-        this.smtpOk.set(!!s && s.smtpConfigured === true);
+        // En modo demo el correo está deshabilitado (la API responde 403), así
+        // que exigir el SMTP dejaría la pantalla en un callejón sin salida.
+        this.smtpOk.set(!!s && (s.smtpConfigured === true || s.isDemo === true));
       },
       error: () => this.hasUser.set(false)
     });
