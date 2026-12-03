@@ -55,6 +55,18 @@ services:
     ports:
       - "4200:80"
 
+  # Portal de usuarios (solo autenticación): Angular servido por nginx, que
+  # proxya /api, /oauth y /.well-known hacia el contenedor de la API.
+  portal:
+    build:
+      context: ../portal
+      dockerfile: Dockerfile
+    container_name: auth0rize-portal
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
 volumes:
   auth0rize-pgdata:
   auth0rize-logs:

@@ -104,6 +104,7 @@ docker compose -f backend/docker-compose.yml up -d --build
 - PostgreSQL: `localhost:5433`, database `auth0rize_sso`, user `auth0rize`
 - API: `http://localhost:5000`
 - Dashboard: `http://localhost:4200` (the Angular build served by nginx, using the local API)
+- Portal de usuarios: `http://localhost:8080` (el proyecto `portal/`, solo autenticación, también con nginx delante de la API)
 
 The schema scripts run only when the `auth0rize-pgdata` volume is created for the first time. To recreate the database from scratch (destructive), run `docker compose -f backend/docker-compose.yml down -v` and start the stack again.
 
