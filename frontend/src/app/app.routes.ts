@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, emailSettingsGuard, loginGuard, noAuthGuard } from './core/guards/auth.guard';
+import { authGuard, emailSettingsGuard, loginGuard, noAuthGuard, setupGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -12,7 +12,7 @@ export const routes: Routes = [
     path: 'setup',
     loadComponent: () =>
       import('./features/setup/setup-create/setup-create.component').then(m => m.SetupCreateComponent),
-    canActivate: [noAuthGuard]
+    canActivate: [noAuthGuard, setupGuard]
   },
   {
     path: 'setup/verify',

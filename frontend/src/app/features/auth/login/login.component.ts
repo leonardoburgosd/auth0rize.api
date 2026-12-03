@@ -176,6 +176,16 @@ export class LoginComponent implements OnInit {
           next: res => {
             const s = res.data;
             if (!s) return;
+            // En modo demo las cuentas las crea el seeder del backend: nunca se
+            // envía al usuario a la configuración inicial (que pide el correo).
+            if (s.isDemo) {
+              if (!s.hasActiveSuperadmin) {
+                this.errorMessage.set(
+                  'Modo demo: las cuentas de demostración se están preparando. Recarga la página en unos segundos.'
+                );
+              }
+              return;
+            }
             if (!s.hasActiveSuperadmin) {
               if (s.hasPendingSuperadmin) {
                 this.successMessage.set(
