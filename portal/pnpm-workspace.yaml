@@ -1,0 +1,9 @@
+# Raíz del workspace de este proyecto: evita que pnpm use el workspace de frontend/.
+packages:
+  - '.'
+
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true

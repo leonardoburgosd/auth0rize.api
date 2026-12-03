@@ -1,7 +1,9 @@
-# Full Auth0rize stack: PostgreSQL + one container that serves both the API and
-# the dashboard (the Angular build is copied into the API's wwwroot).
+# Full Auth0rize stack: PostgreSQL, one container that serves the API and the
+# dashboard (the Angular build is copied into the API's wwwroot) and one
+# container with the user portal (Angular + nginx).
 #
 #   docker compose up -d --build     # dashboard + API on http://localhost:5000
+#                                    # portal on http://localhost:8080
 #   docker compose logs -f app
 #   docker compose down              # add -v to drop the database volume
 #
@@ -45,10 +47,28 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__Default: "Host=db;Port=5433;Database=auth0rize_sso;Username=auth0rize;Password=Auth0rize_2026!"
+      # La pantalla de login del SSO la sirve este mismo contenedor (dashboard).
+      Frontend__BaseUrl: http://localhost:5000
     ports:
       - "5000:5000"
     volumes:
       - auth0rize-logs:/app/logs
+    networks:
+      default:
+        # Nombre que usa el portal para llegar a la API desde nginx.
+        aliases:
+          - api
+
+  # Portal de usuarios (solo autenticación): Angular servido por nginx, que
+  # proxya /api, /oauth y /.well-known hacia el contenedor de la API.
+  portal:
+    build:
+      context: ./portal
+      dockerfile: Dockerfile
+    depends_on:
+      - app
+    ports:
+      - "8080:80"
 
 volumes:
   auth0rize-pgdata:
