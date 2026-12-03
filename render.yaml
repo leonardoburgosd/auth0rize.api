@@ -64,6 +64,21 @@ services:
       - key: Demo__ResetOnStart
         value: "true"
 
+      # ---------------------------------------------------------------------
+      # Actualizaciones
+      # ---------------------------------------------------------------------
+      # La API vigila la rama desplegada (RENDER_GIT_BRANCH) y avisa al panel
+      # cuando hay commits nuevos.
+      - key: Updates__Enabled
+        value: "true"
+      # Crea el Deploy Hook del servicio (Settings -> Deploy Hook) y guárdalo
+      # aquí para que "Iniciar actualización" redepliegue desde el panel.
+      # Después cambia Updates__Deployment__Mode a DeployHook.
+      - key: Updates__Deployment__DeployHookUrl
+        sync: false
+      - key: Updates__Deployment__Mode
+        value: Manual
+
       # Generated once and preserved across deploys. Do not rotate casually:
       # changing Jwt__SigningKey invalidates sessions, and changing
       # Encryption__Key makes previously encrypted data unreadable.

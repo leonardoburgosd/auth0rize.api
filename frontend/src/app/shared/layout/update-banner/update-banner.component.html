@@ -1,0 +1,139 @@
+@if (updates.visible()) {
+  @let status = updates.status();
+  <div class="mb-4 rounded-lg border border-teal-300 bg-teal-50 p-4 text-sm text-teal-900">
+    <div class="flex flex-wrap items-start gap-3">
+      <fa-icon [icon]="faDownload" class="mt-0.5 text-lg text-teal-600" />
+      <div class="min-w-0 flex-1">
+        <p class="m-0 font-semibold">
+          Nueva versión disponible
+          @if (status?.latestVersion) {
+            <span class="ml-1 rounded bg-teal-600 px-1.5 py-0.5 font-mono text-[11px] text-white">{{
+              status?.latestVersion
+            }}</span>
+          }
+          <span class="ml-1 text-[11px] font-normal text-teal-700">rama {{ status?.branch }}</span>
+        </p>
+
+        <p class="m-0 text-[12px] text-teal-800">
+          @if (status?.latestCommit?.message) {
+            {{ status?.latestCommit?.message }}
+          }
+          @if (summary()) {
+            <span class="text-teal-700"> · {{ summary() }}</span>
+          }
+        </p>
+
+        @if (stagedLabel()) {
+          <p class="m-0 mt-1 text-[12px] font-semibold text-teal-800">{{ stagedLabel() }}</p>
+        }
+
+        @if (status?.migrationsPending) {
+          <p class="m-0 mt-1 flex items-start gap-1.5 text-[12px] font-semibold text-amber-700">
+            <fa-icon [icon]="faTriangleExclamation" class="mt-0.5" />
+            <span>Incluye {{ status?.migrations?.length }} migración(es) de base de datos.</span>
+          </p>
+        }
+
+        @if (status?.error) {
+          <p class="m-0 mt-1 text-[12px] text-red-700">{{ status?.error }}</p>
+        }
+
+        @if (updates.error()) {
+          <p class="m-0 mt-1 text-[12px] text-red-700">{{ updates.error() }}</p>
+        }
+
+        @if (updates.notice()) {
+          <p class="m-0 mt-1 text-[12px] text-teal-800">{{ updates.notice() }}</p>
+        }
+
+        @if (updates.instructions()) {
+          <div class="mt-2 rounded-lg border border-teal-200 bg-white p-2">
+            <pre
+              class="m-0 whitespace-pre-wrap break-all font-mono text-[11px] leading-5 text-slate-700"
+              >{{ updates.instructions() }}</pre
+            >
+            <button
+              type="button"
+              class="mt-2 rounded-md bg-teal-600 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-teal-700"
+              (click)="copyInstructions()"
+            >
+              {{ copied() ? 'Comandos copiados' : 'Copiar comandos' }}
+            </button>
+          </div>
+        }
+
+        @if (showChanges() && (status?.files?.length ?? 0) > 0) {
+          <ul
+            class="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-lg border border-teal-200 bg-white p-2"
+          >
+            @for (file of status?.files ?? []; track file.fileName) {
+              <li
+                class="flex items-center justify-between gap-3 font-mono text-[11px] leading-5 text-slate-700"
+              >
+                <span class="truncate">{{ file.fileName }}</span>
+                <span class="flex-shrink-0 text-gray-500">
+                  {{ changeLabel(file.changeType) }} +{{ file.additions }}/-{{ file.deletions }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (status?.stage === 'Applying') {
+          <span class="text-[12px] font-semibold text-teal-700">Actualización en curso…</span>
+        } @else {
+          @if (status?.canDownload) {
+            <button
+              type="button"
+              class="rounded-md bg-teal-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60"
+              [disabled]="updates.busy() !== null"
+              (click)="updates.download()"
+            >
+              {{ updates.busy() === 'download' ? 'Descargando…' : 'Descargar actualización' }}
+            </button>
+          }
+
+          @if (status?.canApply) {
+            <button
+              type="button"
+              class="rounded-md bg-teal-600 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-teal-700 disabled:opacity-60"
+              [disabled]="updates.busy() !== null"
+              (click)="updates.apply()"
+            >
+              <fa-icon [icon]="faRotate" class="mr-1" />
+              {{ updates.busy() === 'apply' ? 'Iniciando…' : 'Iniciar actualización' }}
+            </button>
+          }
+        }
+
+        @if ((status?.files?.length ?? 0) > 0) {
+          <button
+            type="button"
+            class="flex items-center gap-1 rounded-md border border-teal-300 bg-white px-3 py-1.5 text-[12px] font-semibold text-teal-700 transition hover:bg-teal-100"
+            (click)="toggleChanges()"
+          >
+            {{ showChanges() ? 'Ocultar cambios' : 'Ver cambios' }}
+            <fa-icon
+              [icon]="faChevronDown"
+              class="w-2.5 transition-transform"
+              [class.rotate-180]="showChanges()"
+            />
+          </button>
+        }
+
+        @if (status?.stage !== 'Applying') {
+          <button
+            type="button"
+            class="rounded-md p-1.5 text-teal-600 transition hover:bg-teal-100"
+            title="Ocultar este aviso hasta la próxima versión"
+            (click)="updates.dismiss()"
+          >
+            <fa-icon [icon]="faXmark" />
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}
