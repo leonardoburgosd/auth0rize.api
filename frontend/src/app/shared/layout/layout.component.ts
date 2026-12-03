@@ -25,11 +25,14 @@ import {
   faServer,
   faClockRotateLeft,
   faRightToBracket,
-  faBellSlash
+  faBellSlash,
+  faTriangleExclamation
 } from '@fortawesome/free-solid-svg-icons';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
 import { LoginNotification, NotificationService } from '../../core/services/notification.service';
+import { SystemUpdateService } from '../../core/services/update.service';
+import { UpdateBannerComponent } from './update-banner/update-banner.component';
 
 interface NavItem {
   path?: string;
@@ -41,7 +44,7 @@ interface NavItem {
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, FontAwesomeModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, FontAwesomeModule, UpdateBannerComponent],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss'
 })
@@ -51,6 +54,7 @@ export class LayoutComponent {
   private destroyRef = inject(DestroyRef);
   user = computed(() => this.authService.currentUser());
   notifications = inject(NotificationService);
+  updates = inject(SystemUpdateService);
   // El superadministrador ve todos los ingresos y el administrador solo los de sus dominios.
   canSeeNotifications = computed(() => {
     this.user();
@@ -78,6 +82,7 @@ export class LayoutComponent {
   readonly faServer = faServer;
   readonly faRightToBracket = faRightToBracket;
   readonly faBellSlash = faBellSlash;
+  readonly faTriangleExclamation = faTriangleExclamation;
 
   navItems: NavItem[] = [
     { path: '/dashboard', label: 'Dashboard', icon: faHouse },
@@ -101,7 +106,11 @@ export class LayoutComponent {
 
   constructor() {
     this.notifications.start();
-    this.destroyRef.onDestroy(() => this.notifications.stop());
+    this.updates.start();
+    this.destroyRef.onDestroy(() => {
+      this.notifications.stop();
+      this.updates.stop();
+    });
 
     this.router.events
       .pipe(

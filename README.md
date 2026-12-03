@@ -256,6 +256,61 @@ The API and the dashboard share one container and one port: the image builds the
 
 The database credentials (`auth0rize` / `Auth0rize_2026!`) and the JWT signing key shipped in the compose file and `appsettings.json` are development values: change them before exposing the stack outside your machine.
 
+## Actualizaciones desde GitHub
+
+La API consulta el repositorio configurado y avisa en el panel de administración cuando hay commits nuevos en la rama desplegada, sin importar dónde se haya instalado (Docker, Render o una instalación manual).
+
+Flujo:
+
+1. Al subir un cambio a GitHub, la API lo detecta en la siguiente comprobación (cada `Updates:PollIntervalMinutes`, 15 minutos por defecto) o al pulsar **Comprobar** en el panel.
+2. El panel muestra el aviso **Nueva versión disponible** con el commit corto, la rama, los commits y los archivos que cambian.
+3. **Descargar actualización** guarda el paquete completo de esa versión (el `.tar.gz` de GitHub) en `updates/releases/<commit>/` y lo deja listo. La descarga la hace el servidor, así que funciona igual en cualquier instalación.
+4. **Iniciar actualización** aplica la versión descargada según `Updates:Deployment:Mode`.
+
+### Modos de aplicación
+
+| Modo | Qué hace | Cuándo usarlo |
+|------|----------|---------------|
+| `Manual` | Muestra los comandos a ejecutar en el servidor, con un botón para copiarlos. | Valor por defecto, para instalaciones donde la API no puede reconstruirse a sí misma. |
+| `DeployHook` | Hace `POST` al Deploy Hook del alojamiento, que reconstruye y despliega el servicio. | Render o cualquier host con Deploy Hook. |
+| `Command` | Ejecuta `Updates:Deployment:Command` en `Updates:Deployment:WorkingDirectory`. | Servidores donde la API tiene acceso al repositorio y a Docker. |
+
+Ejemplo en Render:
+
+1. Render → `auth0rize-api` → **Settings → Deploy Hook** y copia la URL.
+2. Añade `Updates__Deployment__DeployHookUrl` con esa URL y cambia `Updates__Deployment__Mode` a `DeployHook`.
+3. El botón **Iniciar actualización** lanza el despliegue y Render reconstruye la imagen desde la rama.
+
+Ejemplo en un servidor con Docker (la API aplica la actualización): el contenedor necesita el repositorio y el socket de Docker montados, y `git` y la CLI de Docker instalados.
+
+```yaml
+environment:
+  Updates__Deployment__Mode: Command
+  Updates__Deployment__WorkingDirectory: /srv/auth0rize
+  Updates__Deployment__Command: "git -C /srv/auth0rize fetch origin main && git -C /srv/auth0rize merge --ff-only origin/main && docker compose -f /srv/auth0rize/backend/docker-compose.yml up -d --build"
+```
+
+### Variables
+
+| Variable | Descripción |
+|----------|-------------|
+| `Updates__Enabled` | Activa el aviso de nuevas versiones. |
+| `Updates__Repository` | Repositorio en formato `propietario/repositorio`. |
+| `Updates__Branch` | Rama vigilada. Vacío = `RENDER_GIT_BRANCH` o `main`. |
+| `Updates__CurrentVersion` | Commit instalado, si no se puede detectar solo. |
+| `Updates__PollIntervalMinutes` | Minutos entre comprobaciones (mínimo 5). |
+| `Updates__GitHubToken` | Token para repositorios privados o para ampliar el límite de GitHub. |
+| `Updates__StoragePath` | Carpeta de estado y descargas (`updates`). |
+| `Updates__Deployment__Mode` | `Manual`, `Command` o `DeployHook`. |
+| `Updates__Deployment__Command` | Comando que aplica la actualización. |
+| `Updates__Deployment__WorkingDirectory` | Carpeta donde se ejecuta el comando. |
+| `Updates__Deployment__DeployHookUrl` | Deploy Hook del servicio de alojamiento. |
+| `Updates__Deployment__TimeoutSeconds` | Tiempo máximo del comando (900). |
+
+La versión instalada se detecta, por orden: `Updates__CurrentVersion`, `RENDER_GIT_COMMIT` (Render), el estado guardado en `updates/state.json` y, en el primer arranque sin ninguno de los anteriores, la última versión publicada (así solo se avisa de los cambios posteriores).
+
+Endpoints: `GET /api/v1/update/status`, `POST /api/v1/update/check`, `POST /api/v1/update/download`, `POST /api/v1/update/apply` y `POST /api/v1/update/cancel`. El aviso lo ve cualquier usuario del panel; descargar y aplicar requiere ser propietario del sistema (superadministrador) y está deshabilitado en modo demo.
+
 ## API Endpoints
 
 ### Setup

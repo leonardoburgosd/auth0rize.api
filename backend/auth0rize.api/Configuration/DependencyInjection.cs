@@ -10,6 +10,7 @@ using Auth0rize.Infrastructure.Notifications;
 using Auth0rize.Infrastructure.OIDC;
 using Auth0rize.Infrastructure.Security;
 using Auth0rize.Infrastructure.Storage;
+using Auth0rize.Infrastructure.Updates;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -44,6 +45,13 @@ public static class DependencyInjection
         services.AddScoped<IAuditService, AuditService>();
         services.AddSingleton<ILoginNotificationBroker, LoginNotificationBroker>();
         services.AddScoped<IOidcService, OidcService>();
+
+        // Aviso de nuevas versiones publicadas en GitHub y aplicación de la actualización.
+        services.AddOptions<UpdateOptions>()
+            .Bind(configuration.GetSection(UpdateOptions.SectionName));
+        services.AddSingleton<IUpdateSourceClient, UpdateSourceClient>();
+        services.AddSingleton<ISystemUpdateService, SystemUpdateService>();
+        services.AddHostedService<UpdateAvailabilityWorker>();
 
         return services;
     }
@@ -154,6 +162,25 @@ public static class DependencyInjection
             {
                 policy.RequireAssertion(context =>
                     context.User.HasClaim(claim => claim.Type == "panel_access" && claim.Value == "true") ||
+                    context.User.HasClaim(claim => claim.Type == "is_system_owner" && claim.Value == "true") ||
+                    context.User.HasClaim(claim => claim.Type == "user_type" &&
+                        string.Equals(claim.Value, "SUPERADMIN", StringComparison.OrdinalIgnoreCase)));
+            });
+
+            // El aviso de nuevas versiones lo ven todos los usuarios del panel.
+            options.AddPolicy("system.updates", policy =>
+            {
+                policy.RequireAssertion(context =>
+                    context.User.HasClaim(claim => claim.Type == "panel_access" && claim.Value == "true") ||
+                    context.User.HasClaim(claim => claim.Type == "is_system_owner" && claim.Value == "true") ||
+                    context.User.HasClaim(claim => claim.Type == "user_type" &&
+                        string.Equals(claim.Value, "SUPERADMIN", StringComparison.OrdinalIgnoreCase)));
+            });
+
+            // Descargar y aplicar una actualización reinicia el servicio: solo el propietario.
+            options.AddPolicy("system.updates.manage", policy =>
+            {
+                policy.RequireAssertion(context =>
                     context.User.HasClaim(claim => claim.Type == "is_system_owner" && claim.Value == "true") ||
                     context.User.HasClaim(claim => claim.Type == "user_type" &&
                         string.Equals(claim.Value, "SUPERADMIN", StringComparison.OrdinalIgnoreCase)));
