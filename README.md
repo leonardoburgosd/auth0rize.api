@@ -243,6 +243,7 @@ The root [`docker-compose.yml`](docker-compose.yml) builds and runs the whole pr
 |---------|-----------|-----|
 | `db` | `postgres:16-alpine` | `localhost:5433` (database `auth0rize_sso`) |
 | `app` | root `Dockerfile` (API + dashboard in one container) | <http://localhost:5000> (dashboard, `/health`, `/swagger`) |
+| `portal` | `portal/Dockerfile` (Angular portal + nginx) | <http://localhost:8080> (login de usuarios finales) |
 
 ```bash
 docker compose up -d --build
@@ -251,6 +252,8 @@ docker compose down        # add -v to also drop the database data
 ```
 
 On the first start Postgres applies `backend/db.sql`, `backend/sql/stored_procedures.sql` and the migrations. The database starts empty, so open <http://localhost:5000> and complete the setup wizard to create the first administrator.
+
+The `portal` service is the Angular user portal (`portal/`), which only handles authentication: it starts the OAuth 2.0 Authorization Code + PKCE flow against the API, exchanges the code for tokens and shows the signed-in user. nginx serves the SPA and proxies `/api`, `/oauth` and `/.well-known` to the API container, so it also needs no CORS setup. Its origin (`http://localhost:8080` in this stack) must be registered as a Redirect URI of the application you sign in with.
 
 The API and the dashboard share one container and one port: the image builds the Angular app with pnpm and copies `dist/auth0rize.dashboard/browser` into the API's `wwwroot`, so `dotnet` serves the SPA, the assets and `/api/*` itself (`app.UseStaticFiles()` plus an `index.html` fallback). The dashboard is built with the production configuration (`apiUrl: '/api/v1'`), so the browser and the API share one origin and no CORS setup is involved; unknown `/api/*` routes still return 404 instead of the SPA shell.
 
