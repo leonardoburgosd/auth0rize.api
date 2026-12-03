@@ -75,10 +75,11 @@ public sealed class ApplicationController : ControllerBase
 
     [HttpGet("{id:long}/redirect-uris")]
     [Authorize(Policy = "applications.read")]
-    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<RedirectUriResponse>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRedirectUris(long id, CancellationToken cancellationToken)
     {
-        return Ok(ApiResponse.Ok("Redirect URIs endpoint"));
+        var result = await _applicationService.GetRedirectUrisAsync(id, CurrentUserId, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<RedirectUriResponse>>.Ok(result));
     }
 
     [HttpPost("{id:long}/redirect-uris")]

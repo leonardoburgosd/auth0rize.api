@@ -5,6 +5,7 @@ using Auth0rize.Domain.Entities;
 using Auth0rize.Domain.Exceptions;
 using Auth0rize.Domain.ValueObjects;
 using Auth0rize.Infrastructure.Data;
+using Auth0rize.Infrastructure.Data.Queries;
 using Auth0rize.Infrastructure.Security;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -47,7 +48,26 @@ public sealed class ApplicationService : IApplicationService
                 throw new ForbiddenException("No administras esta aplicación.");
         }
 
-        return new ApplicationResponse { Id = app.Id, Code = app.Code, Name = app.Name, Description = app.Description, ClientId = app.ClientId, IsConfidential = app.IsConfidential, IsActive = app.IsActive };
+        var redirectUris = await connection.QueryAsync<ApplicationRedirectUri>(
+            ApplicationQueries.GetRedirectUris, new { ApplicationId = id });
+
+        return new ApplicationResponse
+        {
+            Id = app.Id,
+            Code = app.Code,
+            Name = app.Name,
+            Description = app.Description,
+            ClientId = app.ClientId,
+            IsConfidential = app.IsConfidential,
+            IsActive = app.IsActive,
+            RedirectUris = redirectUris.Select(u => new RedirectUriResponse
+            {
+                Id = u.Id,
+                ApplicationId = u.ApplicationId,
+                RedirectUri = u.RedirectUri,
+                IsActive = u.IsActive
+            }).ToList()
+        };
     }
 
     public async Task<ApplicationResponse> GetByCodeAsync(Guid code, CancellationToken cancellationToken = default)
@@ -190,6 +210,34 @@ public sealed class ApplicationService : IApplicationService
         using var connection = _db.CreateConnection();
         var affected = await connection.ExecuteAsync("UPDATE application.application SET isdeleted = true WHERE id = @Id", new { Id = id });
         if (affected == 0) throw new NotFoundException("Application", id);
+    }
+
+    public async Task<IReadOnlyList<RedirectUriResponse>> GetRedirectUrisAsync(long applicationId, long viewerUserId, CancellationToken cancellationToken = default)
+    {
+        using var connection = _db.CreateConnection();
+
+        var exists = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(1) FROM application.application WHERE id = @Id AND isdeleted = false",
+            new { Id = applicationId });
+        if (exists == 0) throw new NotFoundException("Application", applicationId);
+
+        if (!await _applicationAccess.IsSuperAdminAsync(viewerUserId, cancellationToken))
+        {
+            var managed = await _applicationAccess.GetManagedApplicationIdsAsync(viewerUserId, cancellationToken);
+            if (!managed.Contains(applicationId))
+                throw new ForbiddenException("No administras esta aplicación.");
+        }
+
+        var redirectUris = await connection.QueryAsync<ApplicationRedirectUri>(
+            ApplicationQueries.GetRedirectUris, new { ApplicationId = applicationId });
+
+        return redirectUris.Select(u => new RedirectUriResponse
+        {
+            Id = u.Id,
+            ApplicationId = u.ApplicationId,
+            RedirectUri = u.RedirectUri,
+            IsActive = u.IsActive
+        }).ToList();
     }
 
     public async Task<RedirectUriResponse> AddRedirectUriAsync(CreateRedirectUriRequest request, long performedByUserId, CancellationToken cancellationToken = default)
