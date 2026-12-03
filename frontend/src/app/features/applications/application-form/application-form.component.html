@@ -28,7 +28,18 @@
       </div>
       <div class="flex flex-col gap-1.5">
         <label for="clientId" class="text-sm font-medium text-gray-700">Client ID</label>
-        <input id="clientId" type="text" formControlName="clientId" placeholder="client_id" />
+        <div class="flex gap-2.5">
+          <input id="clientId" type="text" formControlName="clientId" placeholder="client_id" class="flex-1" />
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3.5 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50"
+            [title]="copiedClientId() ? 'Client ID copiado' : 'Copiar Client ID'"
+            (click)="copyClientId()"
+          >
+            <fa-icon [icon]="copiedClientId() ? faCheck : faCopy" />
+            {{ copiedClientId() ? 'Copiado' : 'Copiar' }}
+          </button>
+        </div>
       </div>
     </div>
 
