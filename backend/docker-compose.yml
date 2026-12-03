@@ -31,11 +31,31 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__Default: "Host=db;Port=5433;Database=auth0rize_sso;Username=auth0rize;Password=Auth0rize_2026!"
+      # Aviso de nuevas versiones publicado en GitHub. La rama vigilada es la que
+      # se despliega aquí (cámbiala por render-demo mientras trabajas en ella).
+      Updates__Enabled: "true"
+      Updates__Repository: leonardoburgosd/auth0rize.api
+      Updates__Branch: main
+      # Manual muestra los comandos; Command los ejecuta (requiere git y Docker
+      # dentro del contenedor); DeployHook hace POST a la URL del Deploy Hook.
+      Updates__Deployment__Mode: Manual
     ports:
       - "5000:5000"
     volumes:
       - auth0rize-logs:/app/logs
+      - auth0rize-updates:/app/updates
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: auth0rize-dashboard
+    depends_on:
+      - api
+    ports:
+      - "4200:80"
 
 volumes:
   auth0rize-pgdata:
   auth0rize-logs:
+  auth0rize-updates:
