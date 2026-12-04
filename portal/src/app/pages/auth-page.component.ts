@@ -390,17 +390,40 @@ export class AuthPageComponent implements OnInit {
   private revealPasswordField(): void {
     const form = this.root?.querySelector('form') ?? this.root;
     if (!form) return;
+    if (form.querySelector('[data-sso-password-revealed]')) return;
 
     const wrapper = document.createElement('div');
+    wrapper.setAttribute('data-sso-password-revealed', '');
     wrapper.className = 'mt-4 text-left';
     wrapper.innerHTML =
       `<label class="mb-1 block text-sm font-medium text-slate-700" for="sso-password">Contraseña</label>` +
       `<input id="sso-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••" ` +
       `class="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200" />`;
 
+    const changeAccount = document.createElement('div');
+    changeAccount.setAttribute('data-sso-change-account', '');
+    changeAccount.className = 'mt-2 text-right text-sm';
+    changeAccount.innerHTML = `<button type="button" class="text-indigo-600 hover:underline">Cambiar de cuenta</button>`;
+
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"], button');
-    if (button?.parentElement) button.parentElement.insertAdjacentElement('beforebegin', wrapper);
-    else form.appendChild(wrapper);
+    if (button?.parentElement) {
+      button.parentElement.insertAdjacentElement('beforebegin', wrapper);
+      wrapper.insertAdjacentElement('afterend', changeAccount);
+    } else {
+      form.appendChild(wrapper);
+      form.appendChild(changeAccount);
+    }
+
+    changeAccount.querySelector('button')?.addEventListener('click', () => {
+      wrapper.remove();
+      changeAccount.remove();
+      const usernameField = this.field('username', 'email', 'user', 'identifier');
+      if (usernameField) {
+        usernameField.value = '';
+        usernameField.focus();
+      }
+      this.clearMessages();
+    });
 
     wrapper.querySelector('input')?.focus();
   }
