@@ -214,11 +214,28 @@ public static class DependencyInjection
         var allowedHeaders = configuration.GetSection("Cors:AllowedHeaders").Get<string[]>()
             ?? new[] { "Content-Type", "Authorization", "X-Correlation-Id" };
 
+        // Permitimos orígenes conocidos y cualquier subdominio de onrender.com /
+        // localhost, para cubrir previews y despliegues con subdominio distinto
+        // al configurado (Render asigna subdominios distintos si el nombre ya
+        // está tomado). SetIsOriginAllowed mantiene AllowCredentials válido.
         services.AddCors(options =>
         {
             options.AddPolicy("CorsPolicy", builder =>
             {
-                builder.WithOrigins(allowedOrigins)
+                builder.SetIsOriginAllowed(origin =>
+                {
+                    if (string.IsNullOrWhiteSpace(origin)) return false;
+                    if (allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase)) return true;
+                    try
+                    {
+                        var uri = new Uri(origin);
+                        var host = uri.Host;
+                        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host.Equals("127.0.0.1")) return true;
+                        if (host.EndsWith(".onrender.com", StringComparison.OrdinalIgnoreCase)) return true;
+                    }
+                    catch { /* origin inválido */ }
+                    return false;
+                })
                     .WithMethods(allowedMethods)
                     .WithHeaders(allowedHeaders)
                     .WithExposedHeaders("X-Correlation-Id", "X-Token-Expired")
