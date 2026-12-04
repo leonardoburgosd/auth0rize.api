@@ -1,10 +1,12 @@
-# Render Blueprint for Auth0rize (API + Angular dashboard + PostgreSQL).
+# Render Blueprint for Auth0rize (API + Angular dashboard + portal SSO + PostgreSQL).
 #
 # Deploy with: Render Dashboard -> New -> Blueprint -> select this repository.
 # If Render assigns a different onrender.com subdomain (because a name is already
-# taken), update the two URLs below:
+# taken), update the URLs below:
 #   - Frontend__BaseUrl / Cors__AllowedOrigins__0
 #   - frontend/src/app/environments/environment.production.ts
+#   - Sso__PortalBaseUrl / Cors__AllowedOrigins__1
+#   - portal/src/environments/environment.render.ts (apiBaseUrl y redirectUri)
 #
 # The API runs in DEMO mode: the database is wiped on every start and the demo
 # accounts are seeded again (admin / Admin123!, admin.portal / Admin123!,
@@ -96,6 +98,13 @@ services:
         value: https://auth0rize-dashboard.onrender.com
       - key: Cors__AllowedOrigins__0
         value: https://auth0rize-dashboard.onrender.com
+      # URL pública del portal de login SSO. /oauth/authorize redirige aquí.
+      - key: Sso__PortalBaseUrl
+        value: https://auth0rize-app.onrender.com
+      # El portal es un sitio estático y llama a la API directamente, así que su
+      # origen debe estar permitido por CORS.
+      - key: Cors__AllowedOrigins__1
+        value: https://auth0rize-app.onrender.com
 
   # ---------------------------------------------------------------------------
   # Angular dashboard (static site)
@@ -106,6 +115,29 @@ services:
     rootDir: frontend
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
     staticPublishPath: ./dist/auth0rize.dashboard/browser
+    envVars:
+      # pnpm 11.20.0 requires Node >= 22.13, and Angular 21 supports
+      # ^20.19, ^22.13 or >=24. Pin a 22 LTS that satisfies both.
+      - key: NODE_VERSION
+        value: 22.14.0
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+
+  # ---------------------------------------------------------------------------
+  # Angular portal (static site): pantalla de login SSO consumida por las apps
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: auth0rize-app
+    runtime: static
+    rootDir: portal
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build -- --configuration render
+    staticPublishPath: ./dist/auth0rize.portal/browser
     envVars:
       # pnpm 11.20.0 requires Node >= 22.13, and Angular 21 supports
       # ^20.19, ^22.13 or >=24. Pin a 22 LTS that satisfies both.
