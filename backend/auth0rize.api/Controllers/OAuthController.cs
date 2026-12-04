@@ -114,16 +114,27 @@ public sealed class OAuthController : ControllerBase
             return BadRequest(new { error = "invalid_request", error_description = "Unknown client_id or unregistered redirect_uri." });
         }
 
-        // La UI de login vive en el frontend (SPA). Redirigimos ahí conservando el
-        // client_id de la aplicación para que la sesión se audite con el origen correcto.
-        var frontendBaseUrl = (_configuration["Frontend:BaseUrl"] ?? "http://localhost:4200").TrimEnd('/');
+        // La UI de login vive en el portal (SPA): renderiza el diseño que el
+        // dominio tenga configurado para cada vista. Se conserva el client_id de la
+        // aplicación para que la sesión se audite con el origen correcto.
+        var portalBaseUrl = (_configuration["Sso:PortalBaseUrl"]
+            ?? _configuration["Frontend:BaseUrl"]
+            ?? "http://localhost:4200").TrimEnd('/');
         var loginUrl =
-            $"{frontendBaseUrl}/login?client_id={Uri.EscapeDataString(request.ClientId)}" +
+            $"{portalBaseUrl}/login?client_id={Uri.EscapeDataString(request.ClientId)}" +
             $"&redirect_uri={Uri.EscapeDataString(request.RedirectUri)}" +
             $"&scope={Uri.EscapeDataString(request.Scope ?? string.Empty)}" +
             $"&state={Uri.EscapeDataString(request.State ?? string.Empty)}" +
             $"&code_challenge={Uri.EscapeDataString(request.CodeChallenge ?? string.Empty)}" +
             $"&code_challenge_method={Uri.EscapeDataString(request.CodeChallengeMethod ?? string.Empty)}";
+
+        // Dominio opcional: el portal carga las plantillas de ese dominio.
+        var domain = Request.Query["domain"].ToString();
+        if (!string.IsNullOrWhiteSpace(domain))
+        {
+            loginUrl += $"&domain={Uri.EscapeDataString(domain)}";
+        }
+
         return Redirect(loginUrl);
     }
 
