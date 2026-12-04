@@ -47,8 +47,11 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:5000
       ConnectionStrings__Default: "Host=db;Port=5433;Database=auth0rize_sso;Username=auth0rize;Password=Auth0rize_2026!"
-      # La pantalla de login del SSO la sirve este mismo contenedor (dashboard).
+      # La configuración inicial y los enlaces de correo apuntan al dashboard.
       Frontend__BaseUrl: http://localhost:5000
+      # La pantalla de login del SSO la sirve el portal (renderiza el diseño de
+      # cada dominio); /oauth/authorize redirige ahí.
+      Sso__PortalBaseUrl: http://localhost:8080
     ports:
       - "5000:5000"
     volumes:

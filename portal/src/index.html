@@ -2,10 +2,12 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>Portal Clientes · Auth0rize</title>
+    <title>Auth0rize · Portal</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Portal de inicio de sesión de usuarios con Auth0rize SSO" />
+    <!-- Las plantillas del SSO viven en la base de datos y usan clases de
+         Tailwind que no existen en tiempo de build: se compilan al cargar. -->
+    <script src="index.global.js"></script>
   </head>
   <body>
     <app-root></app-root>

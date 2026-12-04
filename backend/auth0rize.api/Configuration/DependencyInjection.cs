@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<ITransferService, TransferService>();
         services.AddScoped<IMfaApplicationService, MfaApplicationService>();
         services.AddScoped<ISsoService, SsoService>();
+        services.AddScoped<IPublicSsoService, PublicSsoService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
         services.AddScoped<INotificationQueryService, NotificationQueryService>();
         services.AddScoped<ISetupService, SetupService>();
