@@ -123,6 +123,14 @@ export class SetupVerifyComponent implements OnInit {
   }
 
   goLogin(): void {
-    this.router.navigate(['/login']);
+    const queryParams: Record<string, string> = {};
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      for (const key of ['client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method']) {
+        const value = sp.get(key);
+        if (value) queryParams[key] = value;
+      }
+    } catch {}
+    this.router.navigate(['/login'], { queryParams });
   }
 }
