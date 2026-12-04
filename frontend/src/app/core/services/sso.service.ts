@@ -65,6 +65,10 @@ export class SsoService {
     return this.http.get<ApiResponse<SsoPage[]>>(`${this.apiUrl}/pages/domain/${domainId}`);
   }
 
+  getPortalUrl(): Observable<ApiResponse<{ portalBaseUrl: string }>> {
+    return this.http.get<ApiResponse<{ portalBaseUrl: string }>>(`${this.apiUrl}/portal-url`);
+  }
+
   getPage(id: number): Observable<ApiResponse<SsoPage>> {
     return this.http.get<ApiResponse<SsoPage>>(`${this.apiUrl}/pages/${id}`);
   }
