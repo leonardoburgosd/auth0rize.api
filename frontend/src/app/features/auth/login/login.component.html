@@ -91,6 +91,16 @@
         </div>
       }
 
+      <div class="mb-2 text-center">
+        <a
+          href="#"
+          class="text-sm text-sky-600 hover:underline"
+          (click)="goBack(); $event.preventDefault()"
+        >
+          Cambiar de cuenta
+        </a>
+      </div>
+
       <div class="pb-11 pl-10 pr-10 text-right">
         <form (ngSubmit)="onSubmit()">
           <input
