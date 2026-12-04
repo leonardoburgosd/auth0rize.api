@@ -1,6 +1,7 @@
 using Auth0rize.Api.Configuration;
 using Auth0rize.Api.Filters;
 using Auth0rize.Api.Middleware;
+using Microsoft.AspNetCore.HttpOverrides;
 using Auth0rize.Application.Services;
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -51,6 +52,20 @@ try
 
     app.UseSwagger();
     app.UseSwaggerUI();
+
+    // Render termina TLS en su proxy y envía X-Forwarded-Proto=https. Confiamos
+    // en esos encabezados para que ASP.NET no crea que la petición es HTTP.
+    // Se configura antes de HttpsRedirection/CORS para que el preflight OPTIONS
+    // no reciba un 307 sin cabeceras CORS.
+    var forwardedHeadersOptions = new ForwardedHeadersOptions
+    {
+        ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+    };
+    // Render corre detrás de un proxy con IP dinámica; confiamos en los headers
+    // reenviados para que HTTPS/CORS se resuelvan correctamente.
+    forwardedHeadersOptions.KnownNetworks.Clear();
+    forwardedHeadersOptions.KnownProxies.Clear();
+    app.UseForwardedHeaders(forwardedHeadersOptions);
 
     if (!app.Environment.IsDevelopment())
     {
