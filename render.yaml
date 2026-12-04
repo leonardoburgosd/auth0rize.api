@@ -136,7 +136,7 @@ services:
     name: auth0rize-app
     runtime: static
     rootDir: portal
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build -- --configuration render
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm exec ng build --configuration render
     staticPublishPath: ./dist/auth0rize.portal/browser
     envVars:
       # pnpm 11.20.0 requires Node >= 22.13, and Angular 21 supports
