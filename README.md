@@ -104,7 +104,11 @@ docker compose -f backend/docker-compose.yml up -d --build
 - PostgreSQL: `localhost:5433`, database `auth0rize_sso`, user `auth0rize`
 - API: `http://localhost:5000`
 - Dashboard: `http://localhost:4200` (the Angular build served by nginx, using the local API)
-- Portal de usuarios: `http://localhost:8080` (el proyecto `portal/`, solo autenticación, también con nginx delante de la API)
+- Portal de usuarios: `http://localhost:8080` (el proyecto `portal/`, la pantalla de login que consumen las aplicaciones, con nginx delante de la API)
+
+The `portal` project is the login screen that the integrated applications consume. It reads the application configuration from the URL (`client_id`, `redirect_uri`, `scope`, `state`, `code_challenge` and the optional `domain`), calls the public `GET /api/v1/public/sso/config` endpoint to load the **default design of each view** (`LOGIN`, `FORGOT_PASSWORD`, `RESET_PASSWORD`, `MFA`, `ACCOUNT_CONFIRMATION`) configured in the dashboard for that domain and renders it. Its forms keep the field names required by the templates (`username`, `password`, `email`, `confirmPassword`, `code`), so a custom design only changes the markup. When the user authenticates, the portal requests the authorization code and returns to `redirect_uri` with `code` and `state`. If a domain has no template, the portal renders its own integrated design.
+
+The API redirects `/oauth/authorize` to `Sso:PortalBaseUrl` (falling back to `Frontend:BaseUrl`); in this stack it is `http://localhost:8080`. The application must register `redirect_uri` (and its PKCE challenge) exactly as it built the authorize request.
 
 The schema scripts run only when the `auth0rize-pgdata` volume is created for the first time. To recreate the database from scratch (destructive), run `docker compose -f backend/docker-compose.yml down -v` and start the stack again.
 
