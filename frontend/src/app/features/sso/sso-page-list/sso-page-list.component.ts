@@ -29,6 +29,8 @@ export class SsoPageListComponent implements OnInit {
   selectedDomainId = signal<number | null>(null);
   pages = signal<SsoPage[]>([]);
   loading = signal(false);
+  portalUrl = signal<string>('');
+  copied = signal(false);
 
   ngOnInit(): void {
     const requestedDomainId = Number(this.route.snapshot.queryParamMap.get('domainId'));
@@ -43,6 +45,23 @@ export class SsoPageListComponent implements OnInit {
           }
         }
       }
+    });
+
+    this.ssoService.getPortalUrl().subscribe({
+      next: (res) => {
+        if (res.success && res.data?.portalBaseUrl) {
+          this.portalUrl.set(res.data.portalBaseUrl);
+        }
+      }
+    });
+  }
+
+  copyPortalUrl(): void {
+    const url = this.portalUrl();
+    if (!url) return;
+    navigator.clipboard?.writeText(url).then(() => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1500);
     });
   }
 
