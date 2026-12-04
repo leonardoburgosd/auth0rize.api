@@ -12,12 +12,29 @@ namespace Auth0rize.Api.Controllers;
 public sealed class SsoController : ControllerBase
 {
     private readonly ISsoService _ssoService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<SsoController> _logger;
 
-    public SsoController(ISsoService ssoService, ILogger<SsoController> logger)
+    public SsoController(ISsoService ssoService, IConfiguration configuration, ILogger<SsoController> logger)
     {
         _ssoService = ssoService;
+        _configuration = configuration;
         _logger = logger;
+    }
+
+    /// <summary>
+    /// Devuelve la URL base del portal de login SSO (sitio estático Angular)
+    /// que las aplicaciones integradas consumen. Se configura vía Sso:PortalBaseUrl.
+    /// </summary>
+    [HttpGet("portal-url")]
+    [Authorize(Policy = "sso.read")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    public IActionResult GetPortalUrl()
+    {
+        var portalBaseUrl = (_configuration["Sso:PortalBaseUrl"]
+            ?? _configuration["Frontend:BaseUrl"]
+            ?? "http://localhost:4200").TrimEnd('/');
+        return Ok(ApiResponse.Ok(null, new { portalBaseUrl }));
     }
 
     [HttpGet("pages/{id:long}")]
