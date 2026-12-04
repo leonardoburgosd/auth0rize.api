@@ -178,7 +178,14 @@ export class LoginComponent implements OnInit {
                   'Hay una cuenta de configuración pendiente. Revisa tu correo para continuar con la activación.'
                 );
               } else {
-                this.router.navigate(['/setup']);
+                // Conservar los parámetros OAuth al redirigir a /setup.
+                const queryParams: Record<string, string> = {};
+                const sp = this.route.snapshot.queryParamMap;
+                for (const key of ['client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method']) {
+                  const value = sp.get(key);
+                  if (value) queryParams[key] = value;
+                }
+                this.router.navigate(['/setup'], { queryParams });
               }
             }
           },

@@ -106,9 +106,28 @@ export class AuthService {
     }
   }
 
+  /**
+   * Parámetros OAuth presentes en la URL actual (si los hay).
+   * Se conservan al navegar para no perder el contexto de la
+   * aplicación origen durante el flujo de login SSO.
+   */
+  private readCurrentOAuthParams(): Record<string, string> {
+    const out: Record<string, string> = {};
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      for (const key of ['client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method']) {
+        const value = sp.get(key);
+        if (value) out[key] = value;
+      }
+    } catch {
+      // Ignorar: sin params se navega al login genérico.
+    }
+    return out;
+  }
+
   private clearSession(): void {
     this.clearSessionData();
-    this.router.navigate(['/login']);
+    this.router.navigate(['/login'], { queryParams: this.readCurrentOAuthParams() });
   }
 
   private clearSessionData(): void {
@@ -139,7 +158,7 @@ export class AuthService {
     if (!this.getToken() && !this.currentUser()) return;
     const lastUser = this.expireSession();
     this.router.navigate(['/login'], {
-      queryParams: { reason: 'session-expired', user: lastUser || null }
+      queryParams: { reason: 'session-expired', user: lastUser || null, ...this.readCurrentOAuthParams() }
     });
   }
 
