@@ -7,3 +7,10 @@ allowBuilds:
   esbuild: true
   lmdb: true
   msgpackr-extract: true
+minimumReleaseAgeExclude:
+  - tar@8.1.7
+overrides:
+  # GHSA-25mm-r35j-6hgm / CVE-2026-140252 y GHSA-gvrf-jx37-rjv5 /
+  # CVE-2026-140247 (fuga de symlinks por linkpath lexico). node-tar <8.0.0
+  # esta afectado, asi que se fuerza el major parcheado para todo consumidor.
+  tar: ^8.0.5
