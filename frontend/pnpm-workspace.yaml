@@ -11,8 +11,10 @@ minimumReleaseAgeExclude:
   - tar@8.1.7
 overrides:
   # GHSA-25mm-r35j-6hgm / CVE-2026-140252 (node-tar UnpackSync hangs after a
-  # failing entry) y GHSA-gvrf-jx37-rjv5 / CVE-2026-140247 (fuga de symlinks
-  # por linkpath lexico). node-tar <8.0.0 esta afectado y la linea 7.x no
-  # recibe parches, asi que se fuerza el major parcheado para todo consumidor
-  # (@angular/cli -> pacote y pacote -> @npmcli/run-script -> node-gyp).
+  # failing entry), GHSA-gvrf-jx37-rjv5 / CVE-2026-140247 (fuga de symlinks
+  # por linkpath lexico) y GHSA-ffhw-4r4q-5cwv / CVE-2026-140239 (cabecera
+  # PAX global inyecta linkpath en tar.Parser). node-tar <8.0.0 esta afectado
+  # y la linea 7.x no recibe parches, asi que se fuerza el major parcheado
+  # para todo consumidor (@angular/cli -> pacote y pacote -> @npmcli/run-script
+  # -> node-gyp).
   tar: ^8.0.5
