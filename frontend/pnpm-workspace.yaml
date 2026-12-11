@@ -11,7 +11,8 @@ minimumReleaseAgeExclude:
   - tar@8.0.5
 overrides:
   # GHSA-25mm-r35j-6hgm / CVE-2026-140252 (node-tar UnpackSync hangs after a
-  # failing entry). node-tar <8.0.0 is affected and the 7.x line is not getting
-  # a backport, so force the patched major for every consumer
-  # (@angular/cli -> pacote and pacote -> @npmcli/run-script -> node-gyp).
+  # failing entry) and GHSA-gvrf-jx37-rjv5 / CVE-2026-140247 (symlink linkpath
+  # escape via an in-archive symlink). node-tar <8.0.0 is affected and the 7.x
+  # line is not getting a backport, so force the patched major for every
+  # consumer (@angular/cli -> pacote and pacote -> @npmcli/run-script -> node-gyp).
   tar: ^8.0.5
