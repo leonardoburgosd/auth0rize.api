@@ -21,7 +21,8 @@ overrides:
   # de encuadre por PAX size en meta entradas), GHSA-hqgx-p3r3-2cfg /
   # CVE-2026-140246 (fuga por diferencial de barra invertida) y
   # GHSA-6wwr-g865-f46r / CVE-2026-140248 (symlink anidado escapa de la raiz
-  # de extraccion). node-tar <8.0.2 esta afectado y la linea 7.x no recibe
-  # parches, asi que se fuerza el major parcheado para todo consumidor
+  # de extraccion) y GHSA-98v3-7xjr-fg83 / CVE-2026-140251 (bloqueo de
+  # extraccion asincrona). node-tar <8.0.2 esta afectado y la linea 7.x no
+  # recibe parches, asi que se fuerza el major parcheado para todo consumidor
   # (@angular/cli -> pacote y pacote -> @npmcli/run-script -> node-gyp).
   tar: ^8.0.5
