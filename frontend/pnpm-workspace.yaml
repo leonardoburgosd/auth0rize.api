@@ -8,10 +8,11 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
 minimumReleaseAgeExclude:
-  - tar@8.0.5
+  - tar@8.1.7
 overrides:
   # GHSA-25mm-r35j-6hgm / CVE-2026-140252 (node-tar UnpackSync hangs after a
-  # failing entry). node-tar <8.0.0 is affected and the 7.x line is not getting
-  # a backport, so force the patched major for every consumer
-  # (@angular/cli -> pacote and pacote -> @npmcli/run-script -> node-gyp).
+  # failing entry) y GHSA-gvrf-jx37-rjv5 / CVE-2026-140247 (fuga de symlinks
+  # por linkpath lexico). node-tar <8.0.0 esta afectado y la linea 7.x no
+  # recibe parches, asi que se fuerza el major parcheado para todo consumidor
+  # (@angular/cli -> pacote y pacote -> @npmcli/run-script -> node-gyp).
   tar: ^8.0.5
