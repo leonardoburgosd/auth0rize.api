@@ -17,8 +17,9 @@ overrides:
   # CVE-2026-140234 (NUL no truncado en nombres ustar, GNU y PAX),
   # GHSA-7c32-79xj-j3jp / CVE-2026-140240 (agotamiento de memoria/CPU por
   # reserva de rutas), GHSA-mhqm-9wj8-w7r4 / CVE-2026-140244 (fuga por
-  # symlink anidado + ..) y GHSA-qv2w-fc3h-pm27 / CVE-2026-140236
-  # (diferencial de encuadre por PAX size en meta entradas). node-tar <8.0.2
+  # symlink anidado + ..), GHSA-qv2w-fc3h-pm27 / CVE-2026-140236 (diferencial
+  # de encuadre por PAX size en meta entradas) y GHSA-hqgx-p3r3-2cfg /
+  # CVE-2026-140246 (fuga por diferencial de barra invertida). node-tar <8.0.2
   # esta afectado y la linea 7.x no recibe parches, asi que se fuerza el major
   # parcheado para todo consumidor (@angular/cli -> pacote y pacote ->
   # @npmcli/run-script -> node-gyp).
