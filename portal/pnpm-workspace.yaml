@@ -19,7 +19,8 @@ overrides:
   # GHSA-mhqm-9wj8-w7r4 / CVE-2026-140244 (fuga por symlink anidado + ..),
   # GHSA-qv2w-fc3h-pm27 / CVE-2026-140236 (diferencial de encuadre por PAX
   # size en meta entradas), GHSA-hqgx-p3r3-2cfg / CVE-2026-140246 (fuga por
-  # diferencial de barra invertida) y GHSA-6wwr-g865-f46r / CVE-2026-140248
-  # (symlink anidado escapa de la raiz de extraccion). node-tar <8.0.2 esta
+  # diferencial de barra invertida), GHSA-6wwr-g865-f46r / CVE-2026-140248
+  # (symlink anidado escapa de la raiz de extraccion) y GHSA-98v3-7xjr-fg83 /
+  # CVE-2026-140251 (bloqueo de extraccion asincrona). node-tar <8.0.2 esta
   # afectado, asi que se fuerza el major parcheado para todo consumidor.
   tar: ^8.0.5
