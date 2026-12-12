@@ -10,6 +10,13 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - tar@8.1.7
 overrides:
+  # GHSA-g3hv-75wg-m249 / CVE-2026-118764 (amplificacion de globParts en
+  # firstPhasePreProcess con optimizationLevel >= 2: un patron corto puede
+  # generar entradas extra y luego comparaciones cuadraticas, gastando CPU y
+  # memoria). Afecta a >=7.0.0 <11.0.1 y se corrige en 11.0.1; viene por
+  # @angular/cli -> pacote -> sigstore -> @tufjs/models y por glob, asi que se
+  # fuerza el major parcheado para todo consumidor.
+  minimatch: ^11.0.12
   # GHSA-25mm-r35j-6hgm / CVE-2026-140252 (node-tar UnpackSync hangs after a
   # failing entry), GHSA-gvrf-jx37-rjv5 / CVE-2026-140247 (fuga de symlinks
   # por linkpath lexico), GHSA-ffhw-4r4q-5cwv / CVE-2026-140239 (cabecera
