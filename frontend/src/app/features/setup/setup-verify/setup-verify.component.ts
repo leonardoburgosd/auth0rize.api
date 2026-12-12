@@ -1,4 +1,4 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, signal, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -7,7 +7,7 @@ import {
   faCircleExclamation,
   faCircleCheck,
   faSpinner,
-  faShieldHalved
+  faShieldHalved,
 } from '@fortawesome/free-solid-svg-icons';
 import QRCode from 'qrcode';
 import { SetupService } from '../../../core/services/setup.service';
@@ -18,7 +18,8 @@ type VerifyState = 'loading' | 'error' | 'mfa' | 'done';
   selector: 'app-setup-verify',
   standalone: true,
   imports: [CommonModule, FormsModule, FontAwesomeModule],
-  templateUrl: './setup-verify.component.html'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './setup-verify.component.html',
 })
 export class SetupVerifyComponent implements OnInit {
   state = signal<VerifyState>('loading');
@@ -42,11 +43,11 @@ export class SetupVerifyComponent implements OnInit {
 
   ngOnInit(): void {
     this.setupService.getStatus().subscribe({
-      next: res => {
+      next: (res) => {
         const s = res.data;
         this.hasUser.set(!!s && (s.hasActiveSuperadmin || s.hasPendingSuperadmin));
       },
-      error: () => this.hasUser.set(false)
+      error: () => this.hasUser.set(false),
     });
 
     const params = this.route.snapshot.queryParamMap;
@@ -69,7 +70,7 @@ export class SetupVerifyComponent implements OnInit {
     }
 
     this.setupService.verifyLink(token).subscribe({
-      next: res => {
+      next: (res) => {
         const d = res.data;
         if (!res.success || !d) {
           this.message.set(res.message || 'No se pudo verificar el enlace.');
@@ -86,16 +87,16 @@ export class SetupVerifyComponent implements OnInit {
           this.state.set('done');
         }
       },
-      error: err => {
+      error: (err) => {
         this.message.set(err.error?.message || 'El enlace de verificación no es válido o expiró.');
         this.state.set('error');
-      }
+      },
     });
   }
 
   private renderQr(uri: string): void {
     QRCode.toDataURL(uri, { width: 180, margin: 1 })
-      .then(url => this.qrImage.set(url))
+      .then((url) => this.qrImage.set(url))
       .catch(() => this.qrImage.set(''));
   }
 
@@ -110,15 +111,15 @@ export class SetupVerifyComponent implements OnInit {
     this.errorMessage.set('');
 
     this.setupService.confirmMfa({ mfaSetupToken: this.mfaSetupToken, code }).subscribe({
-      next: res => {
+      next: (res) => {
         this.confirming.set(false);
         this.message.set(res.message || 'Cuenta activada. Ya puedes iniciar sesión.');
         this.state.set('done');
       },
-      error: err => {
+      error: (err) => {
         this.confirming.set(false);
         this.errorMessage.set(err.error?.message || err.message || 'Código incorrecto.');
-      }
+      },
     });
   }
 

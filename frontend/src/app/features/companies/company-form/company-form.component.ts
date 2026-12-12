@@ -1,8 +1,22 @@
-import { Component, inject, signal, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faBuilding, faFloppyDisk, faXmark, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
+import {
+  faBuilding,
+  faFloppyDisk,
+  faXmark,
+  faCircleExclamation,
+} from '@fortawesome/free-solid-svg-icons';
 import { CompanyService } from '../../../core/services/company.service';
 import { DomainService, Domain } from '../../../core/services/domain.service';
 
@@ -11,7 +25,8 @@ import { DomainService, Domain } from '../../../core/services/domain.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, FontAwesomeModule],
   templateUrl: './company-form.component.html',
-  styleUrl: './company-form.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './company-form.component.scss',
 })
 export class CompanyFormComponent implements OnInit {
   @Input() asModal = false;
@@ -38,12 +53,14 @@ export class CompanyFormComponent implements OnInit {
     name: ['', Validators.required],
     code: ['', Validators.required],
     description: [''],
-    domainId: [0, Validators.required]
+    domainId: [0, Validators.required],
   });
 
   ngOnInit(): void {
     this.domainService.getAll().subscribe({
-      next: (res) => { if (res.success) this.domains.set(res.data || []); }
+      next: (res) => {
+        if (res.success) this.domains.set(res.data || []);
+      },
     });
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -62,10 +79,10 @@ export class CompanyFormComponent implements OnInit {
             name: res.data.name,
             code: res.data.code,
             description: res.data.description,
-            domainId: res.data.domainId
+            domainId: res.data.domainId,
           });
         }
-      }
+      },
     });
   }
 
@@ -75,20 +92,28 @@ export class CompanyFormComponent implements OnInit {
     this.error.set('');
 
     const data = this.form.value as any;
-    const req = this.isEdit() && this.companyId()
-      ? this.companyService.update(this.companyId()!, data)
-      : this.companyService.create(data);
+    const req =
+      this.isEdit() && this.companyId()
+        ? this.companyService.update(this.companyId()!, data)
+        : this.companyService.create(data);
 
     req.subscribe({
       next: (res) => {
         this.saving.set(false);
         if (res.success) {
-          if (this.asModal) { this.modalClose.emit(true); }
-          else { this.router.navigate(['/companies']); }
+          if (this.asModal) {
+            this.modalClose.emit(true);
+          } else {
+            this.router.navigate(['/companies']);
+          }
+        } else {
+          this.error.set(res.message || 'Failed');
         }
-        else { this.error.set(res.message || 'Failed'); }
       },
-      error: (err) => { this.saving.set(false); this.error.set(err.error?.message || 'Error'); }
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(err.error?.message || 'Error');
+      },
     });
   }
 }

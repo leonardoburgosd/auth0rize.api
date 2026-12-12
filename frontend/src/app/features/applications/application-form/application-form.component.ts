@@ -1,4 +1,13 @@
-import { Component, inject, signal, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -10,7 +19,7 @@ import {
   faTrash,
   faCircleExclamation,
   faCopy,
-  faCheck
+  faCheck,
 } from '@fortawesome/free-solid-svg-icons';
 import { ApplicationService } from '../../../core/services/application.service';
 
@@ -19,7 +28,8 @@ import { ApplicationService } from '../../../core/services/application.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, FontAwesomeModule],
   templateUrl: './application-form.component.html',
-  styleUrl: './application-form.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './application-form.component.scss',
 })
 export class ApplicationFormComponent implements OnInit {
   @Input() asModal = false;
@@ -52,7 +62,7 @@ export class ApplicationFormComponent implements OnInit {
     description: [''],
     clientId: ['', Validators.required],
     clientSecret: [''],
-    isConfidential: [true]
+    isConfidential: [true],
   });
 
   ngOnInit(): void {
@@ -91,16 +101,18 @@ export class ApplicationFormComponent implements OnInit {
             name: res.data.name,
             description: res.data.description,
             clientId: res.data.clientId,
-            isConfidential: res.data.isConfidential
+            isConfidential: res.data.isConfidential,
           });
         }
-      }
+      },
     });
   }
 
   loadRedirectUris(id: number): void {
     this.appService.getRedirectUris(id).subscribe({
-      next: (res) => { if (res.success) this.redirectUris.set(res.data || []); }
+      next: (res) => {
+        if (res.success) this.redirectUris.set(res.data || []);
+      },
     });
   }
 
@@ -112,14 +124,14 @@ export class ApplicationFormComponent implements OnInit {
       next: () => {
         this.newUri.set('');
         this.loadRedirectUris(this.appId()!);
-      }
+      },
     });
   }
 
   removeUri(uriId: number): void {
     if (!this.appId()) return;
     this.appService.removeRedirectUri(this.appId()!, uriId).subscribe({
-      next: () => this.loadRedirectUris(this.appId()!)
+      next: () => this.loadRedirectUris(this.appId()!),
     });
   }
 
@@ -129,20 +141,28 @@ export class ApplicationFormComponent implements OnInit {
     this.error.set('');
 
     const data = this.form.value as any;
-    const req = this.isEdit() && this.appId()
-      ? this.appService.update(this.appId()!, data)
-      : this.appService.create(data);
+    const req =
+      this.isEdit() && this.appId()
+        ? this.appService.update(this.appId()!, data)
+        : this.appService.create(data);
 
     req.subscribe({
       next: (res) => {
         this.saving.set(false);
         if (res.success) {
-          if (this.asModal) { this.modalClose.emit(true); }
-          else { this.router.navigate(['/applications']); }
+          if (this.asModal) {
+            this.modalClose.emit(true);
+          } else {
+            this.router.navigate(['/applications']);
+          }
+        } else {
+          this.error.set(res.message || 'Failed');
         }
-        else { this.error.set(res.message || 'Failed'); }
       },
-      error: (err) => { this.saving.set(false); this.error.set(err.error?.message || 'Error'); }
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(err.error?.message || 'Error');
+      },
     });
   }
 }

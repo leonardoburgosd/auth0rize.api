@@ -1,4 +1,12 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -26,7 +34,7 @@ import {
   faClockRotateLeft,
   faTriangleExclamation,
   faRightToBracket,
-  faBellSlash
+  faBellSlash,
 } from '@fortawesome/free-solid-svg-icons';
 import { filter } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
@@ -47,7 +55,8 @@ interface NavItem {
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, FontAwesomeModule, UpdateBannerComponent],
   templateUrl: './layout.component.html',
-  styleUrl: './layout.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './layout.component.scss',
 })
 export class LayoutComponent {
   private authService = inject(AuthService);
@@ -101,10 +110,10 @@ export class LayoutComponent {
       children: [
         { path: '/email-settings', label: 'Correo', icon: faEnvelope },
         { path: '/ai-settings', label: 'IA', icon: faRobot },
-        { path: '/storage-settings', label: 'Archivos', icon: faFolderOpen }
-      ]
+        { path: '/storage-settings', label: 'Archivos', icon: faFolderOpen },
+      ],
     },
-    { path: '/profile', label: 'Configuración', icon: faGear }
+    { path: '/profile', label: 'Configuración', icon: faGear },
   ];
 
   constructor() {
@@ -118,9 +127,9 @@ export class LayoutComponent {
     this.router.events
       .pipe(
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed()
+        takeUntilDestroyed(),
       )
-      .subscribe(event => {
+      .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
         this.notificationsOpen.set(false);
         this.openBaseline = null;
@@ -154,17 +163,19 @@ export class LayoutComponent {
       return;
     }
 
-    this.servicesOpen.update(value => !value);
+    this.servicesOpen.update((value) => !value);
   }
 
   private isServicesRoute(url: string): boolean {
-    return url.startsWith('/email-settings') ||
+    return (
+      url.startsWith('/email-settings') ||
       url.startsWith('/ai-settings') ||
-      url.startsWith('/storage-settings');
+      url.startsWith('/storage-settings')
+    );
   }
 
   toggleSidebar(): void {
-    this.collapsed.update(v => !v);
+    this.collapsed.update((v) => !v);
   }
 
   toggleNotifications(): void {
@@ -174,7 +185,10 @@ export class LayoutComponent {
       // Se capturan los no vistos ANTES de marcarlos como leídos para poder resaltarlos.
       this.openBaseline = this.notifications.lastSeen();
       const unseen = new Set(
-        this.notifications.items().filter((n) => this.notifications.isUnread(n)).map((n) => n.id)
+        this.notifications
+          .items()
+          .filter((n) => this.notifications.isUnread(n))
+          .map((n) => n.id),
       );
       this.unseenIds.set(unseen);
       // Abrir el panel marca los ingresos como leídos y oculta el globo hasta el próximo login.
@@ -206,7 +220,9 @@ export class LayoutComponent {
   }
 
   notificationTitle(notification: LoginNotification): string {
-    return notification.userFullName || notification.userName || notification.userEmail || 'Usuario';
+    return (
+      notification.userFullName || notification.userName || notification.userEmail || 'Usuario'
+    );
   }
 
   notificationSubtitle(notification: LoginNotification): string {
@@ -246,7 +262,7 @@ export class LayoutComponent {
   }
 
   toggleUserMenu(): void {
-    this.userMenuOpen.update(v => !v);
+    this.userMenuOpen.update((v) => !v);
   }
 
   closeUserMenu(): void {

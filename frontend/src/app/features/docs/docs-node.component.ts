@@ -1,9 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-docs-node',
   standalone: true,
   imports: [],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="max-w-4xl">
       <h1 class="text-2xl font-bold text-slate-900">Integración SSO en Node.js / Nest.js</h1>
@@ -12,11 +13,21 @@ import { Component } from '@angular/core';
         confidencial: usa Client Secret solo en el servidor.
       </p>
 
-      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">1. Instalar</h2>
-      <pre class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100">npm install openid-client</pre>
+      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">
+        1. Instalar
+      </h2>
+      <pre
+        class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100"
+      >
+npm install openid-client</pre>
 
-      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">2. Descubrir y configurar</h2>
-      <pre class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100">import {{ '{' }} Issuer, generators {{ '}' }} from 'openid-client';
+      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">
+        2. Descubrir y configurar
+      </h2>
+      <pre
+        class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100"
+      >
+import {{ '{' }} Issuer, generators {{ '}' }} from 'openid-client';
 
 const issuer = await Issuer.discover(
   'https://sso.miempresa.com/.well-known/openid-configuration'
@@ -29,8 +40,13 @@ const client = new issuer.Client({{ '{' }}
   response_types: ['code'],
 {{ '}' }});</pre>
 
-      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">3. Login (con PKCE)</h2>
-      <pre class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100">const code_verifier = generators.codeVerifier();
+      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">
+        3. Login (con PKCE)
+      </h2>
+      <pre
+        class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100"
+      >
+const code_verifier = generators.codeVerifier();
 const code_challenge = generators.codeChallenge(code_verifier);
 const state = generators.state();
 
@@ -42,8 +58,13 @@ const url = client.authorizationUrl({{ '{' }}
 {{ '}' }});
 res.redirect(url);</pre>
 
-      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">4. Callback: canjear código</h2>
-      <pre class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100">const tokens = await client.callback(
+      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">
+        4. Callback: canjear código
+      </h2>
+      <pre
+        class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100"
+      >
+const tokens = await client.callback(
   'https://miapp.com/callback',
   {{ '{' }} code, state {{ '}' }},
   {{ '{' }} code_verifier {{ '}' }}
@@ -57,8 +78,13 @@ console.log(userinfo.email, userinfo.firstName, userinfo.lastName);
 const refreshed = await client.refresh(tokens.refresh_token);
 await client.revoke(refreshed.refresh_token);</pre>
 
-      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">NestJS: controlador de login</h2>
-      <pre class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100">// auth.controller.ts
+      <h2 class="mt-8 border-b border-slate-200 pb-2 text-lg font-semibold text-slate-900">
+        NestJS: controlador de login
+      </h2>
+      <pre
+        class="my-4 overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs leading-5 text-slate-100"
+      >
+// auth.controller.ts
 import {{ '{' }} Controller, Get, Req, Res {{ '}' }} from '&#64;nestjs/common';
 import {{ '{' }} Issuer, generators {{ '}' }} from 'openid-client';
 
@@ -96,11 +122,16 @@ export class AuthController {{ '{' }}
         <p class="font-semibold">Nota de seguridad</p>
         <ul class="mt-2 list-disc space-y-1 pl-5">
           <li>Guarda los tokens en el servidor (sesión/cookies httpOnly), nunca en el cliente.</li>
-          <li><code>state</code> y <code>code_verifier</code> deben vivir en la sesión del servidor hasta el callback (valida que el <code>state</code> coincida).</li>
-          <li>Al terminar: revoca el refresh token en <code>/oauth/revoke</code> y limpia la sesión.</li>
+          <li>
+            <code>state</code> y <code>code_verifier</code> deben vivir en la sesión del servidor
+            hasta el callback (valida que el <code>state</code> coincida).
+          </li>
+          <li>
+            Al terminar: revoca el refresh token en <code>/oauth/revoke</code> y limpia la sesión.
+          </li>
         </ul>
       </div>
     </div>
-  `
+  `,
 })
 export class DocsNodeComponent {}

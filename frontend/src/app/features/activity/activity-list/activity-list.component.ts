@@ -1,4 +1,11 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -18,7 +25,7 @@ import {
   faArrowLeft,
   faEye,
   faArrowsRotate,
-  faUser
+  faUser,
 } from '@fortawesome/free-solid-svg-icons';
 import { forkJoin, of } from 'rxjs';
 import { catchError, take } from 'rxjs/operators';
@@ -38,7 +45,8 @@ interface StatCard {
   standalone: true,
   imports: [CommonModule, RouterLink, FontAwesomeModule],
   templateUrl: './activity-list.component.html',
-  styleUrl: './activity-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './activity-list.component.scss',
 })
 export class ActivityListComponent implements OnInit {
   private auditService = inject(AuditService);
@@ -89,14 +97,14 @@ export class ActivityListComponent implements OnInit {
     total: 0,
     platform: 0,
     application: 0,
-    failed: 0
+    failed: 0,
   });
 
   readonly sourceOptions = [
     { value: '', label: 'Todos los orígenes' },
     { value: 'PLATFORM', label: 'Plataforma de administración' },
     { value: 'APPLICATION', label: 'Aplicación integrada' },
-    { value: 'UNKNOWN', label: 'Origen desconocido' }
+    { value: 'UNKNOWN', label: 'Origen desconocido' },
   ];
 
   readonly eventTypeOptions = [
@@ -117,18 +125,18 @@ export class ActivityListComponent implements OnInit {
     { value: 'SESSION_EXPIRED', label: 'Sesión expirada' },
     { value: 'SESSION_REVOKED', label: 'Sesión revocada' },
     { value: 'ACCOUNT_LOCKED', label: 'Cuenta bloqueada' },
-    { value: 'ACCOUNT_UNLOCKED', label: 'Cuenta desbloqueada' }
+    { value: 'ACCOUNT_UNLOCKED', label: 'Cuenta desbloqueada' },
   ];
 
   readonly resultOptions = [
     { value: '', label: 'Todos los resultados' },
     { value: 'true', label: 'Exitoso' },
-    { value: 'false', label: 'Fallido' }
+    { value: 'false', label: 'Fallido' },
   ];
 
   readonly recordTypeOptions = [
     { value: 'sessions', label: 'Solo inicios de sesión' },
-    { value: 'all', label: 'Todos los eventos de autenticación' }
+    { value: 'all', label: 'Todos los eventos de autenticación' },
   ];
 
   readonly pageSizeOptions = [10, 15, 25, 50];
@@ -140,26 +148,26 @@ export class ActivityListComponent implements OnInit {
         label: 'Sesiones registradas',
         value: s.total,
         icon: this.faClockRotateLeft,
-        classes: 'bg-slate-100 text-slate-600'
+        classes: 'bg-slate-100 text-slate-600',
       },
       {
         label: 'Desde la plataforma',
         value: s.platform,
         icon: this.faDesktop,
-        classes: 'bg-teal-50 text-teal-600'
+        classes: 'bg-teal-50 text-teal-600',
       },
       {
         label: 'Desde aplicaciones',
         value: s.application,
         icon: this.faMobileScreenButton,
-        classes: 'bg-indigo-50 text-indigo-600'
+        classes: 'bg-indigo-50 text-indigo-600',
       },
       {
         label: 'Sesiones fallidas',
         value: s.failed,
         icon: this.faCircleXmark,
-        classes: 'bg-red-50 text-red-500'
-      }
+        classes: 'bg-red-50 text-red-500',
+      },
     ];
   });
 
@@ -173,7 +181,7 @@ export class ActivityListComponent implements OnInit {
       !!this.applicationFilter() ||
       !!this.domainFilter() ||
       !!this.startDate() ||
-      !!this.endDate()
+      !!this.endDate(),
   );
 
   ngOnInit(): void {
@@ -195,7 +203,7 @@ export class ActivityListComponent implements OnInit {
         next: (res) => {
           if (res.data) this.selected.set(res.data);
         },
-        error: () => {}
+        error: () => {},
       });
     });
   }
@@ -203,12 +211,12 @@ export class ActivityListComponent implements OnInit {
   private loadCatalogs(): void {
     this.applicationService.getAll().subscribe({
       next: (r) => this.applications.set(r.data ?? []),
-      error: () => {}
+      error: () => {},
     });
 
     this.domainService.getAll().subscribe({
       next: (r) => this.domains.set(r.data ?? []),
-      error: () => {}
+      error: () => {},
     });
   }
 
@@ -226,7 +234,7 @@ export class ActivityListComponent implements OnInit {
         applicationId: this.applicationFilter() ? Number(this.applicationFilter()) : null,
         domainId: this.domainFilter() ? Number(this.domainFilter()) : null,
         startDate: this.toIsoStart(this.startDate()),
-        endDate: this.toIsoEnd(this.endDate())
+        endDate: this.toIsoEnd(this.endDate()),
       })
       .subscribe({
         next: (r) => {
@@ -240,7 +248,7 @@ export class ActivityListComponent implements OnInit {
           this.totalItems.set(0);
           this.totalPages.set(0);
           this.loading.set(false);
-        }
+        },
       });
   }
 
@@ -257,13 +265,13 @@ export class ActivityListComponent implements OnInit {
         .pipe(catchError(() => of(null))),
       failed: this.auditService
         .getAuthEvents({ page: 1, pageSize: 1, onlySessions: true, success: false })
-        .pipe(catchError(() => of(null)))
+        .pipe(catchError(() => of(null))),
     }).subscribe((r) => {
       this.stats.set({
         total: r.total?.data?.totalItems ?? 0,
         platform: r.platform?.data?.totalItems ?? 0,
         application: r.application?.data?.totalItems ?? 0,
-        failed: r.failed?.data?.totalItems ?? 0
+        failed: r.failed?.data?.totalItems ?? 0,
       });
     });
   }
@@ -363,7 +371,9 @@ export class ActivityListComponent implements OnInit {
       return 'Inicio de sesión desde el dashboard administrativo de Auth0rize.';
     }
     if (e.source === 'APPLICATION') {
-      return `Inicio de sesión desde la aplicación integrada ${e.applicationName || ''}`.trim() + '.';
+      return (
+        `Inicio de sesión desde la aplicación integrada ${e.applicationName || ''}`.trim() + '.'
+      );
     }
     return 'No fue posible identificar la aplicación desde la que se originó la autenticación.';
   }

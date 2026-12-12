@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -9,7 +9,7 @@ import {
   faMagnifyingGlass,
   faChevronLeft,
   faChevronRight,
-  faXmark
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { CompanyService, Company } from '../../../core/services/company.service';
 import { CompanyFormComponent } from '../company-form/company-form.component';
@@ -19,7 +19,8 @@ import { CompanyFormComponent } from '../company-form/company-form.component';
   standalone: true,
   imports: [RouterLink, FontAwesomeModule, CompanyFormComponent],
   templateUrl: './company-list.component.html',
-  styleUrl: './company-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './company-list.component.scss',
 })
 export class CompanyListComponent implements OnInit {
   private companyService = inject(CompanyService);
@@ -54,17 +55,19 @@ export class CompanyListComponent implements OnInit {
 
   load(): void {
     this.loading.set(true);
-    this.companyService.getPaged(this.currentPage(), this.pageSize(), undefined, this.search() || undefined).subscribe({
-      next: (res) => {
-        this.loading.set(false);
-        if (res.success && res.data) {
-          this.companies.set(res.data.items || []);
-          this.totalCount.set(res.data.totalCount || 0);
-          this.totalPages.set(Math.ceil((res.data.totalCount || 0) / this.pageSize()));
-        }
-      },
-      error: () => this.loading.set(false)
-    });
+    this.companyService
+      .getPaged(this.currentPage(), this.pageSize(), undefined, this.search() || undefined)
+      .subscribe({
+        next: (res) => {
+          this.loading.set(false);
+          if (res.success && res.data) {
+            this.companies.set(res.data.items || []);
+            this.totalCount.set(res.data.totalCount || 0);
+            this.totalPages.set(Math.ceil((res.data.totalCount || 0) / this.pageSize()));
+          }
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   onSearch(term: string): void {
@@ -74,11 +77,17 @@ export class CompanyListComponent implements OnInit {
   }
 
   prevPage(): void {
-    if (this.currentPage() > 1) { this.currentPage.set(this.currentPage() - 1); this.load(); }
+    if (this.currentPage() > 1) {
+      this.currentPage.set(this.currentPage() - 1);
+      this.load();
+    }
   }
 
   nextPage(): void {
-    if (this.currentPage() < this.totalPages()) { this.currentPage.set(this.currentPage() + 1); this.load(); }
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.set(this.currentPage() + 1);
+      this.load();
+    }
   }
 
   deleteCompany(id: number): void {

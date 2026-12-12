@@ -1,13 +1,17 @@
-import { Component, ElementRef, ViewEncapsulation, computed, input, output, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  ViewEncapsulation,
+  computed,
+  input,
+  output,
+  signal,
+  viewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 export type CodeCompletionKind =
-  | 'tag'
-  | 'attribute'
-  | 'value'
-  | 'class'
-  | 'property'
-  | 'field'
-  | 'snippet';
+  'tag' | 'attribute' | 'value' | 'class' | 'property' | 'field' | 'snippet';
 
 export interface CodeCompletion {
   label: string;
@@ -35,31 +39,139 @@ interface EditorContext {
 
 const CURSOR_MARKER = '$$cursor$$';
 
-const BOOLEAN_ATTRIBUTES = new Set(['required', 'disabled', 'readonly', 'checked', 'selected', 'multiple', 'novalidate']);
+const BOOLEAN_ATTRIBUTES = new Set([
+  'required',
+  'disabled',
+  'readonly',
+  'checked',
+  'selected',
+  'multiple',
+  'novalidate',
+]);
 
 const HTML_TAGS: string[] = [
-  'div', 'span', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'form', 'input', 'button', 'a',
-  'label', 'img', 'select', 'option', 'textarea', 'ul', 'ol', 'li', 'table', 'thead', 'tbody',
-  'tr', 'td', 'th', 'section', 'main', 'header', 'footer', 'nav', 'small', 'strong', 'em',
-  'br', 'hr', 'picture', 'source', 'fieldset', 'legend'
+  'div',
+  'span',
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'form',
+  'input',
+  'button',
+  'a',
+  'label',
+  'img',
+  'select',
+  'option',
+  'textarea',
+  'ul',
+  'ol',
+  'li',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'td',
+  'th',
+  'section',
+  'main',
+  'header',
+  'footer',
+  'nav',
+  'small',
+  'strong',
+  'em',
+  'br',
+  'hr',
+  'picture',
+  'source',
+  'fieldset',
+  'legend',
 ];
 
 const HTML_ATTRIBUTES: string[] = [
-  'class', 'id', 'name', 'type', 'value', 'placeholder', 'href', 'src', 'alt', 'title',
-  'target', 'rel', 'action', 'method', 'autocomplete', 'required', 'disabled', 'readonly',
-  'checked', 'selected', 'for', 'maxlength', 'minlength', 'min', 'max', 'step', 'pattern',
-  'inputmode', 'role', 'aria-label', 'aria-hidden', 'aria-describedby', 'tabindex',
-  'accept', 'multiple', 'novalidate', 'enctype', 'loading', 'width', 'height', 'colspan', 'rowspan'
+  'class',
+  'id',
+  'name',
+  'type',
+  'value',
+  'placeholder',
+  'href',
+  'src',
+  'alt',
+  'title',
+  'target',
+  'rel',
+  'action',
+  'method',
+  'autocomplete',
+  'required',
+  'disabled',
+  'readonly',
+  'checked',
+  'selected',
+  'for',
+  'maxlength',
+  'minlength',
+  'min',
+  'max',
+  'step',
+  'pattern',
+  'inputmode',
+  'role',
+  'aria-label',
+  'aria-hidden',
+  'aria-describedby',
+  'tabindex',
+  'accept',
+  'multiple',
+  'novalidate',
+  'enctype',
+  'loading',
+  'width',
+  'height',
+  'colspan',
+  'rowspan',
 ];
 
 const INPUT_TYPES: string[] = [
-  'text', 'email', 'password', 'number', 'tel', 'url', 'search', 'submit', 'button', 'reset',
-  'checkbox', 'radio', 'hidden', 'date', 'time', 'datetime-local', 'file', 'range', 'color'
+  'text',
+  'email',
+  'password',
+  'number',
+  'tel',
+  'url',
+  'search',
+  'submit',
+  'button',
+  'reset',
+  'checkbox',
+  'radio',
+  'hidden',
+  'date',
+  'time',
+  'datetime-local',
+  'file',
+  'range',
+  'color',
 ];
 
 const AUTOCOMPLETE_VALUES: string[] = [
-  'off', 'on', 'name', 'username', 'email', 'current-password', 'new-password',
-  'one-time-code', 'tel', 'url', 'postal-code'
+  'off',
+  'on',
+  'name',
+  'username',
+  'email',
+  'current-password',
+  'new-password',
+  'one-time-code',
+  'tel',
+  'url',
+  'postal-code',
 ];
 
 const ATTRIBUTE_VALUE_MAP: Record<string, string[]> = {
@@ -71,54 +183,256 @@ const ATTRIBUTE_VALUE_MAP: Record<string, string[]> = {
   loading: ['lazy', 'eager'],
   role: ['button', 'link', 'alert', 'status', 'form', 'navigation', 'main'],
   'aria-hidden': ['true', 'false'],
-  autocomplete: AUTOCOMPLETE_VALUES
+  autocomplete: AUTOCOMPLETE_VALUES,
 };
 
 const TAILWIND_CLASSES: string[] = [
-  'flex', 'inline-flex', 'grid', 'block', 'inline-block', 'hidden', 'relative', 'absolute',
-  'fixed', 'sticky', 'min-h-screen', 'h-full', 'w-full', 'max-w-full', 'min-w-0', 'flex-col',
-  'flex-wrap', 'flex-1', 'items-center', 'items-start', 'items-end', 'justify-center',
-  'justify-between', 'justify-end', 'justify-start', 'gap-1', 'gap-1.5', 'gap-2', 'gap-3',
-  'gap-4', 'gap-5', 'gap-6', 'grid-cols-2', 'grid-cols-3', 'mx-auto', 'mx-4', 'my-4',
-  'mt-1', 'mt-2', 'mt-3', 'mt-4', 'mt-6', 'mb-1', 'mb-2', 'mb-3', 'mb-4', 'mb-5', 'mb-6',
-  'ml-auto', 'pt-2', 'pt-5', 'pb-5', 'pb-6', 'pl-1', 'pr-1', 'px-3', 'px-4', 'px-5',
-  'px-6', 'px-7', 'py-1', 'py-2', 'py-2.5', 'py-3', 'py-4', 'p-0', 'p-2', 'p-3', 'p-4',
-  'p-5', 'p-6', 'm-0', 'rounded', 'rounded-md', 'rounded-lg', 'rounded-xl', 'rounded-full',
-  'rounded-[10px]', 'border', 'border-2', 'border-b', 'border-t', 'border-gray-200',
-  'border-gray-300', 'border-neutral-200', 'border-sky-200', 'border-sky-700',
-  'border-emerald-200', 'border-red-200', 'bg-white', 'bg-slate-900', 'bg-blue-50',
-  'bg-gray-50', 'bg-gray-100', 'bg-emerald-50', 'bg-sky-50', 'bg-red-50', 'text-xs',
-  'text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl', 'text-[26px]', 'text-center',
-  'text-left', 'text-right', 'text-black', 'text-white', 'text-gray-400', 'text-gray-500',
-  'text-gray-600', 'text-gray-700', 'text-gray-900', 'text-sky-600', 'text-sky-700',
-  'text-slate-400', 'text-slate-900', 'font-normal', 'font-medium', 'font-semibold',
-  'font-bold', 'font-extrabold', 'uppercase', 'tracking-wide', 'tracking-[0.4em]',
-  'leading-5', 'leading-6', 'no-underline', 'hover:underline', 'hover:no-underline',
-  'hover:bg-blue-100', 'hover:bg-slate-800', 'hover:bg-slate-700', 'hover:bg-gray-50',
-  'hover:bg-red-100', 'focus:border-teal-500', 'focus:ring-2', 'focus:ring-teal-100',
-  'disabled:opacity-50', 'disabled:opacity-60', 'disabled:bg-slate-600',
-  'disabled:cursor-not-allowed', 'cursor-pointer', 'cursor-not-allowed', 'outline-none',
-  'ring-1', 'ring-2', 'shadow-sm', 'shadow-md', 'shadow-lg', 'overflow-hidden',
-  'overflow-auto', 'opacity-0', 'opacity-50', 'transition', 'duration-150', 'select-none',
-  'pointer-events-none', 'z-10', 'z-50', 'space-y-2', 'space-x-2', 'col-span-2',
-  'aspect-square', 'object-cover', 'truncate', 'whitespace-nowrap', 'break-words',
-  'sr-only', 'appearance-none', 'resize-none', 'align-middle', 'align-top'
+  'flex',
+  'inline-flex',
+  'grid',
+  'block',
+  'inline-block',
+  'hidden',
+  'relative',
+  'absolute',
+  'fixed',
+  'sticky',
+  'min-h-screen',
+  'h-full',
+  'w-full',
+  'max-w-full',
+  'min-w-0',
+  'flex-col',
+  'flex-wrap',
+  'flex-1',
+  'items-center',
+  'items-start',
+  'items-end',
+  'justify-center',
+  'justify-between',
+  'justify-end',
+  'justify-start',
+  'gap-1',
+  'gap-1.5',
+  'gap-2',
+  'gap-3',
+  'gap-4',
+  'gap-5',
+  'gap-6',
+  'grid-cols-2',
+  'grid-cols-3',
+  'mx-auto',
+  'mx-4',
+  'my-4',
+  'mt-1',
+  'mt-2',
+  'mt-3',
+  'mt-4',
+  'mt-6',
+  'mb-1',
+  'mb-2',
+  'mb-3',
+  'mb-4',
+  'mb-5',
+  'mb-6',
+  'ml-auto',
+  'pt-2',
+  'pt-5',
+  'pb-5',
+  'pb-6',
+  'pl-1',
+  'pr-1',
+  'px-3',
+  'px-4',
+  'px-5',
+  'px-6',
+  'px-7',
+  'py-1',
+  'py-2',
+  'py-2.5',
+  'py-3',
+  'py-4',
+  'p-0',
+  'p-2',
+  'p-3',
+  'p-4',
+  'p-5',
+  'p-6',
+  'm-0',
+  'rounded',
+  'rounded-md',
+  'rounded-lg',
+  'rounded-xl',
+  'rounded-full',
+  'rounded-[10px]',
+  'border',
+  'border-2',
+  'border-b',
+  'border-t',
+  'border-gray-200',
+  'border-gray-300',
+  'border-neutral-200',
+  'border-sky-200',
+  'border-sky-700',
+  'border-emerald-200',
+  'border-red-200',
+  'bg-white',
+  'bg-slate-900',
+  'bg-blue-50',
+  'bg-gray-50',
+  'bg-gray-100',
+  'bg-emerald-50',
+  'bg-sky-50',
+  'bg-red-50',
+  'text-xs',
+  'text-sm',
+  'text-base',
+  'text-lg',
+  'text-xl',
+  'text-2xl',
+  'text-[26px]',
+  'text-center',
+  'text-left',
+  'text-right',
+  'text-black',
+  'text-white',
+  'text-gray-400',
+  'text-gray-500',
+  'text-gray-600',
+  'text-gray-700',
+  'text-gray-900',
+  'text-sky-600',
+  'text-sky-700',
+  'text-slate-400',
+  'text-slate-900',
+  'font-normal',
+  'font-medium',
+  'font-semibold',
+  'font-bold',
+  'font-extrabold',
+  'uppercase',
+  'tracking-wide',
+  'tracking-[0.4em]',
+  'leading-5',
+  'leading-6',
+  'no-underline',
+  'hover:underline',
+  'hover:no-underline',
+  'hover:bg-blue-100',
+  'hover:bg-slate-800',
+  'hover:bg-slate-700',
+  'hover:bg-gray-50',
+  'hover:bg-red-100',
+  'focus:border-teal-500',
+  'focus:ring-2',
+  'focus:ring-teal-100',
+  'disabled:opacity-50',
+  'disabled:opacity-60',
+  'disabled:bg-slate-600',
+  'disabled:cursor-not-allowed',
+  'cursor-pointer',
+  'cursor-not-allowed',
+  'outline-none',
+  'ring-1',
+  'ring-2',
+  'shadow-sm',
+  'shadow-md',
+  'shadow-lg',
+  'overflow-hidden',
+  'overflow-auto',
+  'opacity-0',
+  'opacity-50',
+  'transition',
+  'duration-150',
+  'select-none',
+  'pointer-events-none',
+  'z-10',
+  'z-50',
+  'space-y-2',
+  'space-x-2',
+  'col-span-2',
+  'aspect-square',
+  'object-cover',
+  'truncate',
+  'whitespace-nowrap',
+  'break-words',
+  'sr-only',
+  'appearance-none',
+  'resize-none',
+  'align-middle',
+  'align-top',
 ];
 
 const CSS_PROPERTIES: string[] = [
-  'display', 'position', 'top', 'right', 'bottom', 'left', 'width', 'min-width', 'max-width',
-  'height', 'min-height', 'max-height', 'margin', 'margin-top', 'margin-right',
-  'margin-bottom', 'margin-left', 'padding', 'padding-top', 'padding-right',
-  'padding-bottom', 'padding-left', 'color', 'background', 'background-color',
-  'background-image', 'background-size', 'background-position', 'background-repeat',
-  'border', 'border-width', 'border-style', 'border-color', 'border-radius',
-  'border-top', 'border-bottom', 'border-left', 'border-right', 'box-shadow',
-  'font-family', 'font-size', 'font-weight', 'font-style', 'line-height',
-  'letter-spacing', 'text-align', 'text-decoration', 'text-transform', 'white-space',
-  'overflow', 'opacity', 'z-index', 'flex', 'flex-direction', 'flex-wrap',
-  'align-items', 'justify-content', 'gap', 'grid-template-columns',
-  'grid-template-rows', 'transition', 'transform', 'cursor', 'outline',
-  'object-fit', 'content', 'visibility', 'list-style', 'vertical-align'
+  'display',
+  'position',
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'width',
+  'min-width',
+  'max-width',
+  'height',
+  'min-height',
+  'max-height',
+  'margin',
+  'margin-top',
+  'margin-right',
+  'margin-bottom',
+  'margin-left',
+  'padding',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left',
+  'color',
+  'background',
+  'background-color',
+  'background-image',
+  'background-size',
+  'background-position',
+  'background-repeat',
+  'border',
+  'border-width',
+  'border-style',
+  'border-color',
+  'border-radius',
+  'border-top',
+  'border-bottom',
+  'border-left',
+  'border-right',
+  'box-shadow',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'line-height',
+  'letter-spacing',
+  'text-align',
+  'text-decoration',
+  'text-transform',
+  'white-space',
+  'overflow',
+  'opacity',
+  'z-index',
+  'flex',
+  'flex-direction',
+  'flex-wrap',
+  'align-items',
+  'justify-content',
+  'gap',
+  'grid-template-columns',
+  'grid-template-rows',
+  'transition',
+  'transform',
+  'cursor',
+  'outline',
+  'object-fit',
+  'content',
+  'visibility',
+  'list-style',
+  'vertical-align',
 ];
 
 const CSS_VALUES: Record<string, string[]> = {
@@ -132,7 +446,14 @@ const CSS_VALUES: Record<string, string[]> = {
   'flex-direction': ['row', 'column', 'row-reverse', 'column-reverse'],
   'flex-wrap': ['nowrap', 'wrap', 'wrap-reverse'],
   'align-items': ['center', 'flex-start', 'flex-end', 'stretch', 'baseline'],
-  'justify-content': ['center', 'flex-start', 'flex-end', 'space-between', 'space-around', 'space-evenly'],
+  'justify-content': [
+    'center',
+    'flex-start',
+    'flex-end',
+    'space-between',
+    'space-around',
+    'space-evenly',
+  ],
   'border-style': ['solid', 'dashed', 'dotted', 'none'],
   overflow: ['hidden', 'auto', 'scroll', 'visible'],
   cursor: ['pointer', 'default', 'not-allowed', 'text', 'move'],
@@ -143,7 +464,16 @@ const CSS_VALUES: Record<string, string[]> = {
   'background-size': ['cover', 'contain', 'auto'],
   'list-style': ['none', 'disc', 'decimal'],
   'vertical-align': ['middle', 'top', 'bottom', 'baseline'],
-  color: ['#fff', '#ffffff', '#000000', '#0f172a', '#334155', '#64748b', 'transparent', 'currentColor'],
+  color: [
+    '#fff',
+    '#ffffff',
+    '#000000',
+    '#0f172a',
+    '#334155',
+    '#64748b',
+    'transparent',
+    'currentColor',
+  ],
   'background-color': ['#fff', '#ffffff', '#f8fafc', '#0f172a', '#e2e8f0', 'transparent'],
   'border-color': ['#e2e8f0', '#cbd5e1', '#0f172a', 'transparent'],
   'border-radius': ['0', '4px', '6px', '8px', '10px', '12px', '16px', '9999px', '50%'],
@@ -161,20 +491,30 @@ const CSS_VALUES: Record<string, string[]> = {
   'z-index': ['0', '10', '20', '50', '999'],
   'box-shadow': ['none'],
   'background-image': ['none'],
-  'grid-template-columns': ['1fr', '1fr 1fr', 'repeat(2, minmax(0, 1fr))']
+  'grid-template-columns': ['1fr', '1fr 1fr', 'repeat(2, minmax(0, 1fr))'],
 };
 
-const CSS_VALUE_LIST = ['0', '2px', '4px', '6px', '8px', '10px', '12px', '16px', '24px', 'auto', 'inherit', 'none'];
+const CSS_VALUE_LIST = [
+  '0',
+  '2px',
+  '4px',
+  '6px',
+  '8px',
+  '10px',
+  '12px',
+  '16px',
+  '24px',
+  'auto',
+  'inherit',
+  'none',
+];
 
 function startsWithIgnoreCase(value: string, prefix: string): boolean {
   return value.toLowerCase().startsWith(prefix.toLowerCase());
 }
 
 function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function highlightText(raw: string): string {
@@ -265,10 +605,11 @@ function filterCompletions(items: CodeCompletion[], prefix: string, limit = 12):
   if (!normalized) {
     return items.slice(0, limit);
   }
-  const starts = items.filter(item => startsWithIgnoreCase(item.label, normalized));
+  const starts = items.filter((item) => startsWithIgnoreCase(item.label, normalized));
   const contains = items.filter(
-    item => !startsWithIgnoreCase(item.label, normalized) &&
-      item.label.toLowerCase().includes(normalized.toLowerCase())
+    (item) =>
+      !startsWithIgnoreCase(item.label, normalized) &&
+      item.label.toLowerCase().includes(normalized.toLowerCase()),
   );
   return [...starts, ...contains].slice(0, limit);
 }
@@ -278,7 +619,8 @@ function filterCompletions(items: CodeCompletion[], prefix: string, limit = 12):
   standalone: true,
   templateUrl: './code-editor.component.html',
   styleUrl: './code-editor.component.scss',
-  encapsulation: ViewEncapsulation.None
+  changeDetection: ChangeDetectionStrategy.Eager,
+  encapsulation: ViewEncapsulation.None,
 })
 export class CodeEditorComponent {
   readonly value = input<string>('');
@@ -542,7 +884,7 @@ export class CodeEditorComponent {
           attr,
           prefix: token,
           start: caret - token.length,
-          end: caret
+          end: caret,
         };
       }
 
@@ -577,7 +919,7 @@ export class CodeEditorComponent {
         property: property.toLowerCase(),
         prefix,
         start: caret - prefix.length,
-        end: caret
+        end: caret,
       };
     }
 
@@ -588,27 +930,32 @@ export class CodeEditorComponent {
 
   private tagCompletions(prefix: string): CodeCompletion[] {
     return filterCompletions(
-      HTML_TAGS.map(tag => ({ label: tag, detail: 'Etiqueta HTML', kind: 'tag' as const })),
+      HTML_TAGS.map((tag) => ({ label: tag, detail: 'Etiqueta HTML', kind: 'tag' as const })),
       prefix,
-      10
+      10,
     );
   }
 
   private attributeCompletions(prefix: string): CodeCompletion[] {
     return filterCompletions(
-      HTML_ATTRIBUTES.map(attribute => {
+      HTML_ATTRIBUTES.map((attribute) => {
         if (BOOLEAN_ATTRIBUTES.has(attribute)) {
-          return { label: attribute, detail: 'Atributo booleano', kind: 'attribute' as const, insertText: attribute };
+          return {
+            label: attribute,
+            detail: 'Atributo booleano',
+            kind: 'attribute' as const,
+            insertText: attribute,
+          };
         }
         return {
           label: attribute,
           detail: 'Atributo HTML',
           kind: 'attribute' as const,
-          insertText: `${attribute}="${CURSOR_MARKER}"`
+          insertText: `${attribute}="${CURSOR_MARKER}"`,
         };
       }),
       prefix,
-      12
+      12,
     );
   }
 
@@ -617,9 +964,13 @@ export class CodeEditorComponent {
 
     if (attr === 'class') {
       return filterCompletions(
-        TAILWIND_CLASSES.map(cls => ({ label: cls, detail: 'Clase Tailwind', kind: 'class' as const })),
+        TAILWIND_CLASSES.map((cls) => ({
+          label: cls,
+          detail: 'Clase Tailwind',
+          kind: 'class' as const,
+        })),
         ctx.prefix,
-        12
+        12,
       );
     }
 
@@ -629,16 +980,24 @@ export class CodeEditorComponent {
 
     if (attr === 'type') {
       return filterCompletions(
-        INPUT_TYPES.map(type => ({ label: type, detail: 'Tipo de input', kind: 'value' as const })),
-        ctx.prefix
+        INPUT_TYPES.map((type) => ({
+          label: type,
+          detail: 'Tipo de input',
+          kind: 'value' as const,
+        })),
+        ctx.prefix,
       );
     }
 
     const values = ATTRIBUTE_VALUE_MAP[attr];
     if (values) {
       return filterCompletions(
-        values.map(value => ({ label: value, detail: `Valor de ${attr}`, kind: 'value' as const })),
-        ctx.prefix
+        values.map((value) => ({
+          label: value,
+          detail: `Valor de ${attr}`,
+          kind: 'value' as const,
+        })),
+        ctx.prefix,
       );
     }
 
@@ -650,22 +1009,22 @@ export class CodeEditorComponent {
   }
 
   private fieldCompletions(): CodeCompletion[] {
-    return this.extraCompletions().filter(item => item.kind === 'field');
+    return this.extraCompletions().filter((item) => item.kind === 'field');
   }
 
   private snippetCompletions(prefix: string): CodeCompletion[] {
     return filterCompletions(
-      this.extraCompletions().filter(item => item.kind === 'snippet'),
-      prefix
+      this.extraCompletions().filter((item) => item.kind === 'snippet'),
+      prefix,
     );
   }
 
   private cssPropertyCompletions(): CodeCompletion[] {
-    return CSS_PROPERTIES.map(property => ({
+    return CSS_PROPERTIES.map((property) => ({
       label: property,
       detail: 'Propiedad CSS',
       kind: 'property' as const,
-      insertText: `${property}: ${CURSOR_MARKER};`
+      insertText: `${property}: ${CURSOR_MARKER};`,
     }));
   }
 
@@ -674,7 +1033,11 @@ export class CodeEditorComponent {
     const known = CSS_VALUES[property] ?? [];
     const items = [...known, ...CSS_VALUE_LIST]
       .filter((value, index, all) => all.indexOf(value) === index)
-      .map(value => ({ label: value, detail: `Valor de ${property || 'CSS'}`, kind: 'value' as const }));
+      .map((value) => ({
+        label: value,
+        detail: `Valor de ${property || 'CSS'}`,
+        kind: 'value' as const,
+      }));
     return filterCompletions(items, ctx.prefix);
   }
 
@@ -699,11 +1062,29 @@ export class CodeEditorComponent {
     const mirror = document.createElement('div');
     const computed = window.getComputedStyle(textarea);
     const copied = [
-      'boxSizing', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth',
-      'borderLeftWidth', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
-      'fontStyle', 'fontVariant', 'fontWeight', 'fontStretch', 'fontSize', 'lineHeight',
-      'fontFamily', 'letterSpacing', 'textTransform', 'textIndent', 'whiteSpace',
-      'wordBreak', 'overflowWrap', 'tabSize'
+      'boxSizing',
+      'borderTopWidth',
+      'borderRightWidth',
+      'borderBottomWidth',
+      'borderLeftWidth',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'fontStyle',
+      'fontVariant',
+      'fontWeight',
+      'fontStretch',
+      'fontSize',
+      'lineHeight',
+      'fontFamily',
+      'letterSpacing',
+      'textTransform',
+      'textIndent',
+      'whiteSpace',
+      'wordBreak',
+      'overflowWrap',
+      'tabSize',
     ];
 
     mirror.style.position = 'absolute';

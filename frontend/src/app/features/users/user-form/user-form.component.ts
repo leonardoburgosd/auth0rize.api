@@ -1,8 +1,23 @@
-import { Component, inject, signal, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faUserPlus, faUserPen, faFloppyDisk, faXmark, faCircleExclamation } from '@fortawesome/free-solid-svg-icons';
+import {
+  faUserPlus,
+  faUserPen,
+  faFloppyDisk,
+  faXmark,
+  faCircleExclamation,
+} from '@fortawesome/free-solid-svg-icons';
 import { UserService } from '../../../core/services/user.service';
 import { ApplicationService, App } from '../../../core/services/application.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -12,7 +27,8 @@ import { AuthService } from '../../../core/services/auth.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, FontAwesomeModule],
   templateUrl: './user-form.component.html',
-  styleUrl: './user-form.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './user-form.component.scss',
 })
 export class UserFormComponent implements OnInit {
   @Input() asModal = false;
@@ -43,7 +59,7 @@ export class UserFormComponent implements OnInit {
     firstName: ['', Validators.required],
     lastName: ['', Validators.required],
     password: ['', this.isEdit() ? [] : [Validators.required, Validators.minLength(6)]],
-    userTypeId: [3, Validators.required]
+    userTypeId: [3, Validators.required],
   });
 
   allApplications = signal<App[]>([]);
@@ -55,7 +71,7 @@ export class UserFormComponent implements OnInit {
       ? [
           { value: 3, label: 'Usuario' },
           { value: 2, label: 'Administrador' },
-          { value: 1, label: 'Superadministrador' }
+          { value: 1, label: 'Superadministrador' },
         ]
       : [{ value: 3, label: 'Usuario' }];
   }
@@ -75,7 +91,9 @@ export class UserFormComponent implements OnInit {
 
   loadApplications(): void {
     this.appService.getAll().subscribe({
-      next: (res) => { if (res.success) this.allApplications.set(res.data || []); }
+      next: (res) => {
+        if (res.success) this.allApplications.set(res.data || []);
+      },
     });
   }
 
@@ -100,12 +118,12 @@ export class UserFormComponent implements OnInit {
             userName: res.data.userName,
             firstName: res.data.firstName,
             lastName: res.data.lastName,
-            userTypeId: res.data.userTypeId
+            userTypeId: res.data.userTypeId,
           });
-          const apps = new Set((res.data.applications ?? []).map(a => a.applicationId));
+          const apps = new Set((res.data.applications ?? []).map((a) => a.applicationId));
           this.selectedApplicationIds.set(apps);
         }
-      }
+      },
     });
   }
 
@@ -117,12 +135,13 @@ export class UserFormComponent implements OnInit {
 
     const data = {
       ...this.form.value,
-      applicationIds: [...this.selectedApplicationIds()]
+      applicationIds: [...this.selectedApplicationIds()],
     } as any;
 
-    const req = this.isEdit() && this.userId()
-      ? this.userService.update(this.userId()!, data)
-      : this.userService.create(data);
+    const req =
+      this.isEdit() && this.userId()
+        ? this.userService.update(this.userId()!, data)
+        : this.userService.create(data);
 
     req.subscribe({
       next: (res) => {
@@ -140,7 +159,7 @@ export class UserFormComponent implements OnInit {
       error: (err) => {
         this.saving.set(false);
         this.error.set(err.error?.message || 'An error occurred');
-      }
+      },
     });
   }
 }

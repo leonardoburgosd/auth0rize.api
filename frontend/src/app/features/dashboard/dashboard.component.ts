@@ -1,4 +1,11 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -15,7 +22,7 @@ import {
   faClockRotateLeft,
   faDesktop,
   faMobileScreenButton,
-  faCircleQuestion
+  faCircleQuestion,
 } from '@fortawesome/free-solid-svg-icons';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
@@ -38,7 +45,8 @@ interface LineDot {
   standalone: true,
   imports: [CommonModule, FontAwesomeModule, RouterLink],
   templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   private authService = inject(AuthService);
@@ -99,7 +107,7 @@ export class DashboardComponent implements OnInit {
     'Sep',
     'Oct',
     'Nov',
-    'Dic'
+    'Dic',
   ];
 
   /**
@@ -110,7 +118,7 @@ export class DashboardComponent implements OnInit {
     return {
       year: Number(iso.slice(0, 4)),
       month: Number(iso.slice(5, 7)) - 1,
-      day: Number(iso.slice(8, 10))
+      day: Number(iso.slice(8, 10)),
     };
   }
 
@@ -145,7 +153,7 @@ export class DashboardComponent implements OnInit {
     const n = values.length;
 
     const xs = values.map((_, i) => left + (i * (right - left)) / Math.max(1, n - 1));
-    const ys = values.map(v => top + ((max - v) / max) * height);
+    const ys = values.map((v) => top + ((max - v) / max) * height);
 
     this.lineXPositions.set(xs);
     this.lineDots.set(xs.map((cx, i) => ({ cx, cy: ys[i] })));
@@ -156,9 +164,9 @@ export class DashboardComponent implements OnInit {
           .slice(1)
           .map((x, i) => `L${x},${ys[i + 1]}`)
           .join(' ') +
-        ` L${xs[n - 1]},${bottom} L${xs[0]},${bottom} Z`
+        ` L${xs[n - 1]},${bottom} L${xs[0]},${bottom} Z`,
     );
-    this.lineTickY.set(ticks.map(t => top + ((max - t) / max) * height));
+    this.lineTickY.set(ticks.map((t) => top + ((max - t) / max) * height));
   }
 
   private niceTicks(values: number[]): { max: number; ticks: number[] } {
@@ -166,23 +174,23 @@ export class DashboardComponent implements OnInit {
     if (maxValue <= 0) return { max: 5, ticks: [5, 4, 3, 2, 1, 0] };
     const step = Math.max(1, Math.ceil(maxValue / 5));
     const max = step * 5;
-    return { max, ticks: [5, 4, 3, 2, 1, 0].map(i => i * step) };
+    return { max, ticks: [5, 4, 3, 2, 1, 0].map((i) => i * step) };
   }
 
   private applyBars(points: ChartPoint[]): void {
-    const bars: BarStat[] = points.map(p => ({
+    const bars: BarStat[] = points.map((p) => ({
       label: DashboardComponent.weekdayOf(p.date),
-      value: p.count
+      value: p.count,
     }));
-    const { max, ticks } = this.niceTicks(bars.map(b => b.value));
+    const { max, ticks } = this.niceTicks(bars.map((b) => b.value));
     this.sessionBars.set(bars);
     this.barMax.set(max);
     this.barTicks.set(ticks);
   }
 
   private applyLine(points: ChartPoint[]): void {
-    const values = points.map(p => p.count);
-    const labels = points.map(p => DashboardComponent.monthOf(p.date));
+    const values = points.map((p) => p.count);
+    const labels = points.map((p) => DashboardComponent.monthOf(p.date));
     const { max, ticks } = this.niceTicks(values);
     this.lineLabels.set(labels);
     this.lineMax.set(max);
@@ -199,7 +207,7 @@ export class DashboardComponent implements OnInit {
             this.mfaEnabled.set(!!r.data.isVerified);
           }
         },
-        error: () => {}
+        error: () => {},
       });
     }
 
@@ -208,7 +216,7 @@ export class DashboardComponent implements OnInit {
         const t = r.data?.totalItems;
         if (t != null) this.totalUsers.set(t);
       },
-      error: () => {}
+      error: () => {},
     });
 
     this.domainService.getPaged(1, 1).subscribe({
@@ -216,30 +224,28 @@ export class DashboardComponent implements OnInit {
         const t = r.data?.totalItems;
         if (t != null) this.totalDomains.set(t);
       },
-      error: () => {}
+      error: () => {},
     });
 
-    this.auditService
-      .getAuthEvents({ page: 1, pageSize: 10, onlySessions: true })
-      .subscribe({
-        next: (r) => {
-          this.recentEvents.set(r.data?.items ?? []);
-        },
-        error: () => {}
-      });
+    this.auditService.getAuthEvents({ page: 1, pageSize: 10, onlySessions: true }).subscribe({
+      next: (r) => {
+        this.recentEvents.set(r.data?.items ?? []);
+      },
+      error: () => {},
+    });
 
     this.auditService
       .getAuthEvents({ page: 1, pageSize: 1, onlySessions: true, success: true })
       .subscribe({
         next: (r) => this.successSessions.set(r.data?.totalItems ?? 0),
-        error: () => {}
+        error: () => {},
       });
 
     this.auditService
       .getAuthEvents({ page: 1, pageSize: 1, onlySessions: true, success: false })
       .subscribe({
         next: (r) => this.failedSessions.set(r.data?.totalItems ?? 0),
-        error: () => {}
+        error: () => {},
       });
 
     this.auditService.getDashboardStats().subscribe({
@@ -249,7 +255,7 @@ export class DashboardComponent implements OnInit {
         this.applyBars(stats.sessionsByDay ?? []);
         this.applyLine(stats.usersByMonth ?? []);
       },
-      error: () => {}
+      error: () => {},
     });
   }
 
@@ -287,7 +293,7 @@ export class DashboardComponent implements OnInit {
     SESSION_EXPIRED: 'Sesión expirada',
     SESSION_REVOKED: 'Sesión revocada',
     ACCOUNT_LOCKED: 'Cuenta bloqueada',
-    ACCOUNT_UNLOCKED: 'Cuenta desbloqueada'
+    ACCOUNT_UNLOCKED: 'Cuenta desbloqueada',
   };
 
   eventLabel(e: AuthEvent): string {

@@ -6,7 +6,8 @@ import {
   computed,
   viewChild,
   OnInit,
-  DestroyRef
+  DestroyRef,
+  ChangeDetectionStrategy,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -24,7 +25,7 @@ import {
   faRotateLeft,
   faImage,
   faExpand,
-  faCompress
+  faCompress,
 } from '@fortawesome/free-solid-svg-icons';
 import { SsoService, SsoPage, SsoTemplate } from '../../../core/services/sso.service';
 import { CodeEditorComponent } from '../../../shared/components/code-editor/code-editor.component';
@@ -35,7 +36,7 @@ import {
   ssoFieldRequirements,
   ssoPageTypeLabel,
   ssoTemplateHasCss,
-  ssoTemplateSnippets
+  ssoTemplateSnippets,
 } from './sso-template-fields';
 
 @Component({
@@ -43,7 +44,8 @@ import {
   standalone: true,
   imports: [RouterLink, FontAwesomeModule, CodeEditorComponent],
   templateUrl: './sso-template-editor.component.html',
-  styleUrl: './sso-template-editor.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './sso-template-editor.component.scss',
 })
 export class SsoTemplateEditorComponent implements OnInit {
   private ssoService = inject(SsoService);
@@ -96,18 +98,22 @@ export class SsoTemplateEditorComponent implements OnInit {
   readonly domainName = computed(() => this.page()?.domainName?.trim() ?? '');
   readonly domainLogo = computed(() => this.page()?.domainLogoUrl?.trim() ?? '');
   readonly hasDomainLogo = computed(() => this.domainLogo().length > 0);
-  readonly requiredFields = computed<SsoFieldRequirement[]>(() => ssoFieldRequirements(this.pageType()));
+  readonly requiredFields = computed<SsoFieldRequirement[]>(() =>
+    ssoFieldRequirements(this.pageType()),
+  );
   readonly missingFields = computed<SsoFieldRequirement[]>(() =>
-    findMissingSsoFields(this.pageType(), this.html())
+    findMissingSsoFields(this.pageType(), this.html()),
   );
   readonly templateHasCss = computed(() => ssoTemplateHasCss(this.html()));
   readonly templateIsValid = computed(
-    () => this.missingFields().length === 0 && !this.templateHasCss()
+    () => this.missingFields().length === 0 && !this.templateHasCss(),
   );
   readonly fieldCompletions = computed(() => ssoFieldCompletions(this.pageType()));
   readonly htmlSnippets = computed(() => ssoTemplateSnippets(this.pageType()));
 
-  previewDoc = computed<SafeHtml>(() => this.sanitizer.bypassSecurityTrustHtml(this.buildPreviewDocument()));
+  previewDoc = computed<SafeHtml>(() =>
+    this.sanitizer.bypassSecurityTrustHtml(this.buildPreviewDocument()),
+  );
 
   private readonly logoFallback = '/icon.png';
 
@@ -124,11 +130,12 @@ export class SsoTemplateEditorComponent implements OnInit {
       return `<!DOCTYPE html><html><head>${head}</head><body class="m-0"><div class="flex min-h-screen items-center justify-center bg-slate-900 p-6 text-center text-sm text-slate-400">La vista previa aparecerá aquí.</div></body></html>`;
     }
 
-    const isFullDocument = /<!DOCTYPE/i.test(html) || /<html[\s>]/i.test(html) || /<head[\s>]/i.test(html);
+    const isFullDocument =
+      /<!DOCTYPE/i.test(html) || /<html[\s>]/i.test(html) || /<head[\s>]/i.test(html);
 
     if (!isFullDocument) {
       const bodyOnly = /<body[\s>]/i.test(html)
-        ? html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html
+        ? (html.match(/<body[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html)
         : html;
       const brandedBody = this.needsLogoInjection(usesLogoToken, domainLogo)
         ? this.injectLogoBlock(bodyOnly, logoSrc)
@@ -171,7 +178,6 @@ export class SsoTemplateEditorComponent implements OnInit {
     return `<div class="pointer-events-none fixed inset-x-0 top-6 z-50 flex justify-center"><img src="${logoSrc}" alt="Logo del dominio" class="h-11 w-auto max-w-[190px] object-contain" data-domain-logo="true" /></div>`;
   }
 
-
   backQueryParams = computed<Record<string, number>>(() => {
     const domainId = this.page()?.domainId;
     const params: Record<string, number> = {};
@@ -182,20 +188,18 @@ export class SsoTemplateEditorComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.route.paramMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const pageId = Number(params.get('pageId'));
-        if (Number.isNaN(pageId) || pageId <= 0) {
-          this.router.navigate(['/sso']);
-          return;
-        }
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const pageId = Number(params.get('pageId'));
+      if (Number.isNaN(pageId) || pageId <= 0) {
+        this.router.navigate(['/sso']);
+        return;
+      }
 
-        this.currentPageId = pageId;
-        this.resetEditorState();
-        this.loadPage(pageId);
-        this.loadTemplates(pageId, true);
-      });
+      this.currentPageId = pageId;
+      this.resetEditorState();
+      this.loadPage(pageId);
+      this.loadTemplates(pageId, true);
+    });
 
     this.destroyRef.onDestroy(() => this.stopEditorResize());
   }
@@ -227,7 +231,7 @@ export class SsoTemplateEditorComponent implements OnInit {
             this.html.set(this.defaultHtml());
           }
         }
-      }
+      },
     });
   }
 
@@ -242,7 +246,7 @@ export class SsoTemplateEditorComponent implements OnInit {
         if (res.success && res.data) {
           this.templates.set(res.data);
           if (autoSelect && res.data.length > 0) {
-            const preferred = res.data.find(t => t.isDefault) ?? res.data[0];
+            const preferred = res.data.find((t) => t.isDefault) ?? res.data[0];
             this.selectTemplate(preferred.id);
           } else if (autoSelect && res.data.length === 0) {
             this.newTemplate();
@@ -257,7 +261,7 @@ export class SsoTemplateEditorComponent implements OnInit {
         if (autoSelect) {
           this.newTemplate();
         }
-      }
+      },
     });
   }
 
@@ -282,7 +286,7 @@ export class SsoTemplateEditorComponent implements OnInit {
           this.message.set('');
           this.error.set('');
         }
-      }
+      },
     });
   }
 
@@ -298,7 +302,7 @@ export class SsoTemplateEditorComponent implements OnInit {
   }
 
   isFieldMissing(field: SsoFieldRequirement): boolean {
-    return this.missingFields().some(missing => missing.key === field.key);
+    return this.missingFields().some((missing) => missing.key === field.key);
   }
 
   insertField(field: SsoFieldRequirement): void {
@@ -316,10 +320,12 @@ export class SsoTemplateEditorComponent implements OnInit {
       return;
     }
     editor.insertAtCursor(
-      '\n<img class="mx-auto mt-16 block h-14 w-14" src="{{logoUrl}}" alt="Logo" />'
+      '\n<img class="mx-auto mt-16 block h-14 w-14" src="{{logoUrl}}" alt="Logo" />',
     );
     this.error.set('');
-    this.message.set('Logo del dominio insertado. Se reemplaza por el logo configurado en el dominio.');
+    this.message.set(
+      'Logo del dominio insertado. Se reemplaza por el logo configurado en el dominio.',
+    );
   }
 
   toggleEditorExpanded(): void {
@@ -329,7 +335,10 @@ export class SsoTemplateEditorComponent implements OnInit {
 
     if (expanding) {
       setTimeout(() => {
-        this.htmlEditorPanel()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        this.htmlEditorPanel()?.nativeElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
       }, 60);
     }
   }
@@ -399,15 +408,15 @@ export class SsoTemplateEditorComponent implements OnInit {
     if (missing.length > 0) {
       this.error.set(
         `No se puede guardar: faltan los campos básicos de "${this.pageTypeLabel()}": ` +
-          missing.map(field => `${field.label} (name="${field.key}")`).join(', ') +
-          '. Puedes insertarlos desde el panel de campos obligatorios.'
+          missing.map((field) => `${field.label} (name="${field.key}")`).join(', ') +
+          '. Puedes insertarlos desde el panel de campos obligatorios.',
       );
       return;
     }
 
     if (ssoTemplateHasCss(normalizedHtml)) {
       this.error.set(
-        'No se permite registrar CSS en las plantillas. Usa únicamente clases de Tailwind: elimina bloques <style>, hojas externas y atributos style.'
+        'No se permite registrar CSS en las plantillas. Usa únicamente clases de Tailwind: elimina bloques <style>, hojas externas y atributos style.',
       );
       return;
     }
@@ -422,7 +431,7 @@ export class SsoTemplateEditorComponent implements OnInit {
         name: this.name().trim(),
         htmlTemplate: normalizedHtml,
         isDefault: this.isDefault(),
-        isActive: this.isActive()
+        isActive: this.isActive(),
       };
       this.ssoService.createTemplate(req).subscribe({
         next: (res) => {
@@ -443,7 +452,7 @@ export class SsoTemplateEditorComponent implements OnInit {
         error: (err) => {
           this.saving.set(false);
           this.error.set(err?.error?.message || 'No se pudo crear la plantilla.');
-        }
+        },
       });
     } else {
       const id = this.selectedId();
@@ -455,7 +464,7 @@ export class SsoTemplateEditorComponent implements OnInit {
         name: this.name().trim(),
         htmlTemplate: normalizedHtml,
         isDefault: this.isDefault(),
-        isActive: this.isActive()
+        isActive: this.isActive(),
       };
       this.ssoService.updateTemplate(id, req).subscribe({
         next: (res) => {
@@ -475,7 +484,7 @@ export class SsoTemplateEditorComponent implements OnInit {
         error: (err) => {
           this.saving.set(false);
           this.error.set(err?.error?.message || 'No se pudo guardar la plantilla.');
-        }
+        },
       });
     }
   }
@@ -486,14 +495,15 @@ export class SsoTemplateEditorComponent implements OnInit {
     this.message.set('Diseño por defecto restaurado. Guarda los cambios para aplicarlo.');
   }
 
-
   deleteTemplate(): void {
     const id = this.selectedId();
     if (!id) {
       return;
     }
     if (this.isDefault()) {
-      this.error.set('No se puede eliminar la plantilla predeterminada. Marca otra plantilla como predeterminada primero.');
+      this.error.set(
+        'No se puede eliminar la plantilla predeterminada. Marca otra plantilla como predeterminada primero.',
+      );
       return;
     }
     if (!confirm('¿Eliminar esta plantilla?')) {
@@ -510,7 +520,7 @@ export class SsoTemplateEditorComponent implements OnInit {
       },
       error: (err) => {
         this.error.set(err?.error?.message || 'No se pudo eliminar la plantilla.');
-      }
+      },
     });
   }
 
@@ -549,7 +559,7 @@ export class SsoTemplateEditorComponent implements OnInit {
           <button type="submit" class="h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600">Enviar enlace</button>
         </div>
       </form>`,
-          'pb-12'
+          'pb-12',
         );
 
       case 'RESET_PASSWORD':
@@ -566,7 +576,7 @@ export class SsoTemplateEditorComponent implements OnInit {
           <button type="submit" class="h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600">Guardar contraseña</button>
         </div>
       </form>`,
-          'pb-12'
+          'pb-12',
         );
 
       case 'MFA':
@@ -582,7 +592,7 @@ export class SsoTemplateEditorComponent implements OnInit {
           <button type="submit" class="h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600">Verificar</button>
         </div>
       </form>`,
-          'pb-12'
+          'pb-12',
         );
 
       case 'ACCOUNT_CONFIRMATION':
@@ -595,7 +605,7 @@ export class SsoTemplateEditorComponent implements OnInit {
       <div class="mt-6 flex justify-center">
         <a href="#" class="flex h-10 items-center rounded bg-[#0f172a] px-7 text-sm text-white no-underline hover:bg-[#15213b] hover:no-underline">Ir a iniciar sesión</a>
       </div>`,
-          'pb-12'
+          'pb-12',
         );
 
       default:
@@ -612,12 +622,17 @@ export class SsoTemplateEditorComponent implements OnInit {
           <button type="submit" class="h-10 rounded bg-[#0f172a] px-7 text-sm text-white hover:bg-[#15213b] disabled:bg-slate-600">Siguiente</button>
         </div>
       </form>`,
-          'pb-16'
+          'pb-16',
         );
     }
   }
 
-  private authCard(title: string, subtitle: string, content: string, paddingClass = 'pb-16'): string {
+  private authCard(
+    title: string,
+    subtitle: string,
+    content: string,
+    paddingClass = 'pb-16',
+  ): string {
     return `<div class="flex min-h-screen flex-col items-center justify-center bg-slate-900 px-4 py-10">
   <div class="w-[462px] max-w-full rounded-[10px] border border-sky-700 bg-blue-50 ${paddingClass}">
     <img class="mx-auto mt-16 block h-14 w-14" src="{{logoUrl}}" alt="Logo" />

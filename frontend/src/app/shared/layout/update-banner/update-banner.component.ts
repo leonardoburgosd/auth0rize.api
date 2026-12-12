@@ -1,11 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
   faChevronDown,
   faDownload,
   faRotate,
   faTriangleExclamation,
-  faXmark
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { SystemUpdateService } from '../../../core/services/update.service';
 
@@ -17,7 +17,8 @@ import { SystemUpdateService } from '../../../core/services/update.service';
   selector: 'app-update-banner',
   standalone: true,
   imports: [FontAwesomeModule],
-  templateUrl: './update-banner.component.html'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './update-banner.component.html',
 })
 export class UpdateBannerComponent {
   readonly updates = inject(SystemUpdateService);
@@ -59,7 +60,7 @@ export class UpdateBannerComponent {
   });
 
   toggleChanges(): void {
-    this.showChanges.update(value => !value);
+    this.showChanges.update((value) => !value);
   }
 
   changeLabel(changeType: string): string {

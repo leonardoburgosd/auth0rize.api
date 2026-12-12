@@ -2,7 +2,7 @@
 
 ## Overview
 
-Auth0rize is a centralized Single Sign-On (SSO) and identity provider system built with .NET 8, with an Angular 21 administrative dashboard. It provides authentication, authorization, user management, per-application access control, and OAuth 2.0 / OpenID Connect capabilities. The API is designed to be deployed independently and integrated with any frontend application (Angular, React, Ionic, etc.).
+Auth0rize is a centralized Single Sign-On (SSO) and identity provider system built with .NET 10, with an Angular 22 administrative dashboard. It provides authentication, authorization, user management, per-application access control, and OAuth 2.0 / OpenID Connect capabilities. The API is designed to be deployed independently and integrated with any frontend application (Angular, React, Ionic, etc.).
 
 The **Auth0rize Dashboard** (`client_id = auth0rize-dashboard`) is the administration panel. Only users of type `ADMIN` or `SUPERADMIN` may authenticate there. Standard users (`USER`) sign in through the SSO of the business applications assigned to them.
 
@@ -51,7 +51,7 @@ backend/
   db.sql                         # Full schema and seed data
   docker-compose.yml             # PostgreSQL + API containers
 
-frontend/                        # Angular 21 admin dashboard (Auth0rize Dashboard)
+frontend/                        # Angular 22 admin dashboard (Auth0rize Dashboard)
   src/app/
     core/                        # Guards, interceptors, services, models
     features/                    # Auth, dashboard, users, applications, activity...
@@ -62,10 +62,10 @@ frontend/                        # Angular 21 admin dashboard (Auth0rize Dashboa
 
 | Category | Technology |
 |----------|------------|
-| Runtime | .NET 8 |
+| Runtime | .NET 10 |
 | Framework | ASP.NET Core Web API |
 | Language | C# |
-| Frontend | Angular 21 + Tailwind CSS |
+| Frontend | Angular 22 + Tailwind CSS |
 | Database | PostgreSQL 14+ (Docker image: 16) |
 | ORM | Dapper (NO Entity Framework) |
 | DB Driver | Npgsql |
@@ -85,7 +85,7 @@ frontend/                        # Angular 21 admin dashboard (Auth0rize Dashboa
 
 ## Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [PostgreSQL 14+](https://www.postgresql.org/download/) (the Docker setup uses PostgreSQL 16)
 - [Node.js 20+](https://nodejs.org/) and npm (for the Angular dashboard)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (optional, recommended for local development)
@@ -225,7 +225,7 @@ Swagger UI is available at `http://localhost:5000/swagger`.
 
 ## Frontend (Auth0rize Dashboard)
 
-The administrative dashboard is an Angular 21 application located in `frontend/`.
+The administrative dashboard is an Angular 22 application located in `frontend/`.
 
 ```bash
 cd frontend

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
@@ -13,11 +13,11 @@ import {
   faMobileScreenButton,
   faRightToBracket,
   faRightFromBracket,
-  faTriangleExclamation
+  faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 import {
   LoginNotification,
-  NotificationService
+  NotificationService,
 } from '../../../core/services/notification.service';
 
 @Component({
@@ -25,7 +25,8 @@ import {
   standalone: true,
   imports: [CommonModule, RouterLink, FontAwesomeModule],
   templateUrl: './notification-list.component.html',
-  styleUrl: './notification-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './notification-list.component.scss',
 })
 export class NotificationListComponent implements OnInit {
   private notificationService = inject(NotificationService);
@@ -67,7 +68,9 @@ export class NotificationListComponent implements OnInit {
         this.loading.set(false);
         // Los ingresos que aún no se habían visto se resaltan antes de marcarlos como vistos.
         const unseen = new Set(
-          (res.data?.items ?? []).filter((n) => this.notificationService.isUnread(n)).map((n) => n.id)
+          (res.data?.items ?? [])
+            .filter((n) => this.notificationService.isUnread(n))
+            .map((n) => n.id),
         );
         this.unseenIds.set(unseen);
         // Al entrar en el historial los ingresos quedan vistos y el globo de la campanita se oculta.
@@ -78,7 +81,7 @@ export class NotificationListComponent implements OnInit {
         this.totalItems.set(0);
         this.totalPages.set(0);
         this.loading.set(false);
-      }
+      },
     });
   }
 
@@ -88,7 +91,8 @@ export class NotificationListComponent implements OnInit {
   }
 
   goToPage(page: number): void {
-    if (page < 1 || page === this.page() || (this.totalPages() > 0 && page > this.totalPages())) return;
+    if (page < 1 || page === this.page() || (this.totalPages() > 0 && page > this.totalPages()))
+      return;
     this.page.set(page);
     this.load();
   }
@@ -106,16 +110,18 @@ export class NotificationListComponent implements OnInit {
   }
 
   title(notification: LoginNotification): string {
-    return notification.userFullName || notification.userName || notification.userEmail || 'Usuario';
+    return (
+      notification.userFullName || notification.userName || notification.userEmail || 'Usuario'
+    );
   }
 
   subtitle(notification: LoginNotification): string {
     const action =
-    notification.eventType === 'LOGOUT'
-      ? 'Cerró sesión'
-      : notification.eventType === 'LOGIN_FAILED'
-        ? 'Intento fallido de inicio de sesión'
-        : 'Inició sesión';
+      notification.eventType === 'LOGOUT'
+        ? 'Cerró sesión'
+        : notification.eventType === 'LOGIN_FAILED'
+          ? 'Intento fallido de inicio de sesión'
+          : 'Inició sesión';
     return `${action} · ${this.userTypeLabel(notification.userTypeCode)} · ${this.sourceLabel(notification)}`;
   }
 
@@ -132,7 +138,8 @@ export class NotificationListComponent implements OnInit {
 
   sourceClasses(notification: LoginNotification): string {
     if (notification.source === 'PLATFORM') return 'border-teal-200 bg-teal-50 text-teal-700';
-    if (notification.source === 'APPLICATION') return 'border-indigo-200 bg-indigo-50 text-indigo-700';
+    if (notification.source === 'APPLICATION')
+      return 'border-indigo-200 bg-indigo-50 text-indigo-700';
     return 'border-gray-200 bg-gray-100 text-gray-600';
   }
 

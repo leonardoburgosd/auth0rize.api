@@ -1,4 +1,4 @@
-import { Component, signal, inject, OnInit } from '@angular/core';
+import { Component, signal, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -12,7 +12,7 @@ import {
   faCircleCheck,
   faSpinner,
   faArrowRight,
-  faCircleInfo
+  faCircleInfo,
 } from '@fortawesome/free-solid-svg-icons';
 import { AuthService } from '../../../core/services/auth.service';
 import { SetupService } from '../../../core/services/setup.service';
@@ -38,7 +38,8 @@ interface AuthorizeCodeResponse {
   standalone: true,
   imports: [CommonModule, FormsModule, FontAwesomeModule],
   templateUrl: './login.component.html',
-  styleUrl: './login.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent implements OnInit {
   email = '';
@@ -84,11 +85,12 @@ export class LoginComponent implements OnInit {
     const reason = this.route.snapshot.queryParamMap.get('reason');
     if (reason === 'no-panel') {
       this.errorMessage.set(
-        'Tu cuenta no tiene acceso al panel administrativo. Inicia sesión desde la aplicación que tienes asignada.'
+        'Tu cuenta no tiene acceso al panel administrativo. Inicia sesión desde la aplicación que tienes asignada.',
       );
     }
     if (reason === 'session-expired') {
-      const known = this.route.snapshot.queryParamMap.get('user') || this.authService.getLastKnownUser();
+      const known =
+        this.route.snapshot.queryParamMap.get('user') || this.authService.getLastKnownUser();
       if (known) {
         this.email = known;
         // Se muestra directamente la vista de contraseña (y luego el segundo factor si aplica).
@@ -112,7 +114,7 @@ export class LoginComponent implements OnInit {
       scope: params.get('scope') ?? '',
       state: params.get('state') ?? '',
       codeChallenge: params.get('code_challenge') ?? '',
-      codeChallengeMethod: params.get('code_challenge_method') ?? ''
+      codeChallengeMethod: params.get('code_challenge_method') ?? '',
     };
 
     try {
@@ -142,10 +144,10 @@ export class LoginComponent implements OnInit {
         scope: oauth.scope,
         state: oauth.state,
         code_challenge: oauth.codeChallenge,
-        code_challenge_method: oauth.codeChallengeMethod
+        code_challenge_method: oauth.codeChallengeMethod,
       })
       .subscribe({
-        next: res => {
+        next: (res) => {
           try {
             const target = new URL(res.redirect_uri || oauth.redirectUri);
             target.searchParams.set('code', res.code);
@@ -163,9 +165,9 @@ export class LoginComponent implements OnInit {
           this.errorMessage.set(
             err.error?.error_description ||
               err.error?.message ||
-              'No se pudo completar el inicio de sesión en la aplicación solicitada.'
+              'No se pudo completar el inicio de sesión en la aplicación solicitada.',
           );
-        }
+        },
       });
   }
 
@@ -173,7 +175,7 @@ export class LoginComponent implements OnInit {
     this.setupService.health().subscribe({
       next: () => {
         this.setupService.getStatus().subscribe({
-          next: res => {
+          next: (res) => {
             const s = res.data;
             if (!s) return;
             // En modo demo las cuentas las crea el seeder del backend: nunca se
@@ -181,7 +183,7 @@ export class LoginComponent implements OnInit {
             if (s.isDemo) {
               if (!s.hasActiveSuperadmin) {
                 this.errorMessage.set(
-                  'Modo demo: las cuentas de demostración se están preparando. Recarga la página en unos segundos.'
+                  'Modo demo: las cuentas de demostración se están preparando. Recarga la página en unos segundos.',
                 );
               }
               return;
@@ -189,19 +191,21 @@ export class LoginComponent implements OnInit {
             if (!s.hasActiveSuperadmin) {
               if (s.hasPendingSuperadmin) {
                 this.successMessage.set(
-                  'Hay una cuenta de configuración pendiente. Revisa tu correo para continuar con la activación.'
+                  'Hay una cuenta de configuración pendiente. Revisa tu correo para continuar con la activación.',
                 );
               } else {
                 this.router.navigate(['/setup']);
               }
             }
           },
-          error: () => {}
+          error: () => {},
         });
       },
       error: () => {
-        this.errorMessage.set('No se pudo conectar con el servidor. Verifica que el backend esté activo.');
-      }
+        this.errorMessage.set(
+          'No se pudo conectar con el servidor. Verifica que el backend esté activo.',
+        );
+      },
     });
   }
 
@@ -230,7 +234,7 @@ export class LoginComponent implements OnInit {
       error: (err: any) => {
         this.loading.set(false);
         this.errorMessage.set(err.error?.message || err.message || 'Error de conexión');
-      }
+      },
     });
   }
 
@@ -244,33 +248,35 @@ export class LoginComponent implements OnInit {
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.authService.login({
-      emailOrUserName: this.email,
-      password: this.password,
-      clientId: this.loginClientId
-    }).subscribe({
-      next: (response) => {
-        this.loading.set(false);
-        if (response.success && response.data?.requiresMfa) {
-          this.mfaChallengeId = response.data.mfaChallengeId || '';
-          this.mfaCode = '';
-          this.errorMessage.set('');
-          this.step.set(3);
-        } else if (response.success) {
-          if (this.oauth) {
-            this.completeOAuth();
+    this.authService
+      .login({
+        emailOrUserName: this.email,
+        password: this.password,
+        clientId: this.loginClientId,
+      })
+      .subscribe({
+        next: (response) => {
+          this.loading.set(false);
+          if (response.success && response.data?.requiresMfa) {
+            this.mfaChallengeId = response.data.mfaChallengeId || '';
+            this.mfaCode = '';
+            this.errorMessage.set('');
+            this.step.set(3);
+          } else if (response.success) {
+            if (this.oauth) {
+              this.completeOAuth();
+            } else {
+              this.router.navigate(['/dashboard']);
+            }
           } else {
-            this.router.navigate(['/dashboard']);
+            this.errorMessage.set(response.message || 'Login failed');
           }
-        } else {
-          this.errorMessage.set(response.message || 'Login failed');
-        }
-      },
-      error: (err: any) => {
-        this.loading.set(false);
-        this.errorMessage.set(err.error?.message || err.message || 'Connection error');
-      }
-    });
+        },
+        error: (err: any) => {
+          this.loading.set(false);
+          this.errorMessage.set(err.error?.message || err.message || 'Connection error');
+        },
+      });
   }
 
   onSubmitMfa(): void {
@@ -283,28 +289,30 @@ export class LoginComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set('');
 
-    this.authService.loginMfa({
-      challengeId: this.mfaChallengeId,
-      code,
-      clientId: this.loginClientId
-    }).subscribe({
-      next: (response) => {
-        this.loading.set(false);
-        if (response.success && response.data?.accessToken) {
-          if (this.oauth) {
-            this.completeOAuth();
+    this.authService
+      .loginMfa({
+        challengeId: this.mfaChallengeId,
+        code,
+        clientId: this.loginClientId,
+      })
+      .subscribe({
+        next: (response) => {
+          this.loading.set(false);
+          if (response.success && response.data?.accessToken) {
+            if (this.oauth) {
+              this.completeOAuth();
+            } else {
+              this.router.navigate(['/dashboard']);
+            }
           } else {
-            this.router.navigate(['/dashboard']);
+            this.errorMessage.set(response.message || 'Código incorrecto');
           }
-        } else {
-          this.errorMessage.set(response.message || 'Código incorrecto');
-        }
-      },
-      error: (err: any) => {
-        this.loading.set(false);
-        this.errorMessage.set(err.error?.message || err.message || 'Error de conexión');
-      }
-    });
+        },
+        error: (err: any) => {
+          this.loading.set(false);
+          this.errorMessage.set(err.error?.message || err.message || 'Error de conexión');
+        },
+      });
   }
 
   goBackMfa(): void {
@@ -339,7 +347,7 @@ export class LoginComponent implements OnInit {
       error: (err: any) => {
         this.loading.set(false);
         this.errorMessage.set(err.error?.message || 'Error de conexión');
-      }
+      },
     });
   }
 
@@ -356,7 +364,7 @@ export class LoginComponent implements OnInit {
       error: (err: any) => {
         this.loading.set(false);
         this.errorMessage.set(err.error?.message || 'Error de conexión');
-      }
+      },
     });
   }
 }

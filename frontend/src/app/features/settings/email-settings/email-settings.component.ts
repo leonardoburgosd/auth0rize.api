@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -9,13 +9,13 @@ import {
   faCircleExclamation,
   faPaperPlane,
   faTrashCan,
-  faTriangleExclamation
+  faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 
 import {
   EmailConfigService,
   EmailConfig,
-  EmailConfigPayload
+  EmailConfigPayload,
 } from '../../../core/services/email-config.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { SetupService } from '../../../core/services/setup.service';
@@ -29,7 +29,8 @@ interface Feedback {
   selector: 'app-email-settings',
   standalone: true,
   imports: [CommonModule, FormsModule, FontAwesomeModule],
-  templateUrl: './email-settings.component.html'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './email-settings.component.html',
 })
 export class EmailSettingsComponent implements OnInit {
   private readonly emailConfigService = inject(EmailConfigService);
@@ -73,19 +74,19 @@ export class EmailSettingsComponent implements OnInit {
 
   private readonly presets: Record<string, { host: string; port: number }> = {
     smtp: { host: '', port: 587 },
-    brevo: { host: 'api.brevo.com', port: 443 }
+    brevo: { host: 'api.brevo.com', port: 443 },
   };
 
   ngOnInit(): void {
     this.emailConfigService.get().subscribe({
-      next: res => {
+      next: (res) => {
         this.apply(res.data);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: () => this.loading.set(false),
     });
     this.setupService.getStatus().subscribe({
-      next: res => this.isInitialized.set(!!res.data?.isInitialized)
+      next: (res) => this.isInitialized.set(!!res.data?.isInitialized),
     });
   }
 
@@ -140,25 +141,28 @@ export class EmailSettingsComponent implements OnInit {
       password: this.isBrevo ? null : this.password ? this.password : null,
       apiKey: this.isBrevo ? (this.apiKey ? this.apiKey : null) : null,
       fromAddress: this.fromAddress.trim(),
-      fromName: this.fromName.trim() || 'Auth0rize'
+      fromName: this.fromName.trim() || 'Auth0rize',
     };
 
     this.saving.set(true);
     this.emailConfigService.save(payload).subscribe({
-      next: res => {
+      next: (res) => {
         this.apply(res.data);
         this.password = '';
         this.apiKey = '';
         this.saving.set(false);
-        this.feedback.set({ kind: 'ok', message: res.message || 'Configuración de correo guardada.' });
+        this.feedback.set({
+          kind: 'ok',
+          message: res.message || 'Configuración de correo guardada.',
+        });
       },
-      error: err => {
+      error: (err) => {
         this.saving.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo guardar la configuración.'
+          message: err?.error?.message || 'No se pudo guardar la configuración.',
         });
-      }
+      },
     });
   }
 
@@ -172,17 +176,20 @@ export class EmailSettingsComponent implements OnInit {
 
     this.testing.set(true);
     this.emailConfigService.test(to).subscribe({
-      next: res => {
+      next: (res) => {
         this.testing.set(false);
-        this.feedback.set({ kind: 'ok', message: res.data?.message || `Correo de prueba enviado a ${to}.` });
+        this.feedback.set({
+          kind: 'ok',
+          message: res.data?.message || `Correo de prueba enviado a ${to}.`,
+        });
       },
-      error: err => {
+      error: (err) => {
         this.testing.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo enviar el correo de prueba.'
+          message: err?.error?.message || 'No se pudo enviar el correo de prueba.',
         });
-      }
+      },
     });
   }
 
@@ -196,13 +203,13 @@ export class EmailSettingsComponent implements OnInit {
         this.apply(null);
         this.feedback.set({ kind: 'ok', message: 'Configuración de correo eliminada.' });
       },
-      error: err => {
+      error: (err) => {
         this.deleting.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo eliminar la configuración.'
+          message: err?.error?.message || 'No se pudo eliminar la configuración.',
         });
-      }
+      },
     });
   }
 

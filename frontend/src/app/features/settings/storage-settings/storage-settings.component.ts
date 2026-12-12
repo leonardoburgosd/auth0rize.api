@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -9,14 +9,14 @@ import {
   faCircleExclamation,
   faFolderOpen,
   faTrashCan,
-  faTriangleExclamation
+  faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 
 import {
   StorageConfig,
   StorageConfigPayload,
   StorageConfigService,
-  StorageProvider
+  StorageProvider,
 } from '../../../core/services/storage-config.service';
 
 interface Feedback {
@@ -34,7 +34,8 @@ interface ProviderInfo {
   selector: 'app-storage-settings',
   standalone: true,
   imports: [CommonModule, FormsModule, FontAwesomeModule],
-  templateUrl: './storage-settings.component.html'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './storage-settings.component.html',
 })
 export class StorageSettingsComponent implements OnInit {
   private readonly storageConfigService = inject(StorageConfigService);
@@ -51,23 +52,24 @@ export class StorageSettingsComponent implements OnInit {
     {
       value: 'local',
       label: 'Carpeta local',
-      description: 'Guarda los archivos en una carpeta del servidor donde se ejecuta el API.'
+      description: 'Guarda los archivos en una carpeta del servidor donde se ejecuta el API.',
     },
     {
       value: 's3',
       label: 'AWS S3',
-      description: 'Usa un bucket de Amazon S3 o un servicio compatible (MinIO, Cloudflare R2, etc.).'
+      description:
+        'Usa un bucket de Amazon S3 o un servicio compatible (MinIO, Cloudflare R2, etc.).',
     },
     {
       value: 'azure',
       label: 'Azure Blob Storage',
-      description: 'Guarda los archivos en un contenedor de Azure Storage.'
+      description: 'Guarda los archivos en un contenedor de Azure Storage.',
     },
     {
       value: 'nextcloud',
       label: 'Nextcloud',
-      description: 'Conecta con Nextcloud mediante WebDAV usando usuario y app password.'
-    }
+      description: 'Conecta con Nextcloud mediante WebDAV usando usuario y app password.',
+    },
   ];
 
   loading = signal(true);
@@ -109,16 +111,16 @@ export class StorageSettingsComponent implements OnInit {
 
   ngOnInit(): void {
     this.storageConfigService.get().subscribe({
-      next: res => {
+      next: (res) => {
         this.apply(res.data);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false)
+      error: () => this.loading.set(false),
     });
   }
 
   get selectedProvider(): ProviderInfo {
-    return this.providers.find(p => p.value === this.provider) ?? this.providers[0];
+    return this.providers.find((p) => p.value === this.provider) ?? this.providers[0];
   }
 
   get providerLabel(): string {
@@ -168,24 +170,27 @@ export class StorageSettingsComponent implements OnInit {
       nextcloudUsername: this.nextcloudUsername.trim(),
       nextcloudPassword: this.nextcloudPassword ? this.nextcloudPassword : null,
       nextcloudFolder: this.nextcloudFolder.trim(),
-      isEnabled: this.isEnabled
+      isEnabled: this.isEnabled,
     };
 
     this.saving.set(true);
     this.storageConfigService.save(payload).subscribe({
-      next: res => {
+      next: (res) => {
         this.apply(res.data);
         this.clearSecrets();
         this.saving.set(false);
-        this.feedback.set({ kind: 'ok', message: res.message || 'Configuración de archivos guardada.' });
+        this.feedback.set({
+          kind: 'ok',
+          message: res.message || 'Configuración de archivos guardada.',
+        });
       },
-      error: err => {
+      error: (err) => {
         this.saving.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo guardar la configuración.'
+          message: err?.error?.message || 'No se pudo guardar la configuración.',
         });
-      }
+      },
     });
   }
 
@@ -199,13 +204,13 @@ export class StorageSettingsComponent implements OnInit {
         this.apply(null);
         this.feedback.set({ kind: 'ok', message: 'Configuración de archivos eliminada.' });
       },
-      error: err => {
+      error: (err) => {
         this.deleting.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo eliminar la configuración.'
+          message: err?.error?.message || 'No se pudo eliminar la configuración.',
         });
-      }
+      },
     });
   }
 

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,14 +11,14 @@ import {
   faList,
   faPaperPlane,
   faTrashCan,
-  faTriangleExclamation
+  faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 
 import {
   AiConfigService,
   AiConfig,
   AiConfigPayload,
-  AiModelInfo
+  AiModelInfo,
 } from '../../../core/services/ai-config.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { SetupService } from '../../../core/services/setup.service';
@@ -39,7 +39,8 @@ interface ProviderInfo {
   selector: 'app-ai-settings',
   standalone: true,
   imports: [CommonModule, FormsModule, FontAwesomeModule],
-  templateUrl: './ai-settings.component.html'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  templateUrl: './ai-settings.component.html',
 })
 export class AiSettingsComponent implements OnInit {
   private readonly aiConfigService = inject(AiConfigService);
@@ -61,10 +62,30 @@ export class AiSettingsComponent implements OnInit {
   readonly faTriangleExclamation = faTriangleExclamation;
 
   readonly providers: ProviderInfo[] = [
-    { value: 'groq', label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', keyPlaceholder: 'gsk_...' },
-    { value: 'cerebras', label: 'Cerebras', baseUrl: 'https://api.cerebras.ai/v1', keyPlaceholder: 'csk-...' },
-    { value: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', keyPlaceholder: 'sk-or-...' },
-    { value: 'ollama', label: 'Ollama (online)', baseUrl: 'https://ollama.com/v1', keyPlaceholder: 'ollama_...' }
+    {
+      value: 'groq',
+      label: 'Groq',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      keyPlaceholder: 'gsk_...',
+    },
+    {
+      value: 'cerebras',
+      label: 'Cerebras',
+      baseUrl: 'https://api.cerebras.ai/v1',
+      keyPlaceholder: 'csk-...',
+    },
+    {
+      value: 'openrouter',
+      label: 'OpenRouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      keyPlaceholder: 'sk-or-...',
+    },
+    {
+      value: 'ollama',
+      label: 'Ollama (online)',
+      baseUrl: 'https://ollama.com/v1',
+      keyPlaceholder: 'ollama_...',
+    },
   ];
 
   loading = signal(true);
@@ -108,24 +129,26 @@ export class AiSettingsComponent implements OnInit {
 
   ngOnInit(): void {
     this.aiConfigService.get().subscribe({
-      next: res => {
+      next: (res) => {
         this.apply(res.data);
         this.loading.set(false);
         if (this.apiKeySet()) this.loadModels();
       },
-      error: () => this.loading.set(false)
+      error: () => this.loading.set(false),
     });
     this.setupService.getStatus().subscribe({
-      next: res => this.isInitialized.set(!!res.data?.isInitialized)
+      next: (res) => this.isInitialized.set(!!res.data?.isInitialized),
     });
   }
 
   get selectedProvider(): ProviderInfo {
-    return this.providers.find(p => p.value === this.provider) ?? this.providers[0];
+    return this.providers.find((p) => p.value === this.provider) ?? this.providers[0];
   }
 
   get keyPlaceholder(): string {
-    return this.apiKeySet() ? 'Deja vacío para mantener la clave guardada' : this.selectedProvider.keyPlaceholder;
+    return this.apiKeySet()
+      ? 'Deja vacío para mantener la clave guardada'
+      : this.selectedProvider.keyPlaceholder;
   }
 
   onProviderChange(): void {
@@ -159,23 +182,27 @@ export class AiSettingsComponent implements OnInit {
     this.modelsError.set('');
     this.loadingModels.set(true);
 
-    this.aiConfigService.listModels({
-      provider: this.provider,
-      baseUrl: this.baseUrl.trim() || this.selectedProvider.baseUrl,
-      apiKey: this.apiKey ? this.apiKey.trim() : null
-    }).subscribe({
-      next: res => {
-        this.loadingModels.set(false);
-        const list = res.data?.models ?? [];
-        this.models.set(list);
-        if (!list.length) this.modelsError.set('El proveedor no devolvió modelos disponibles.');
-      },
-      error: err => {
-        this.loadingModels.set(false);
-        this.models.set([]);
-        this.modelsError.set(err?.error?.message || 'No se pudo obtener la lista de modelos del proveedor.');
-      }
-    });
+    this.aiConfigService
+      .listModels({
+        provider: this.provider,
+        baseUrl: this.baseUrl.trim() || this.selectedProvider.baseUrl,
+        apiKey: this.apiKey ? this.apiKey.trim() : null,
+      })
+      .subscribe({
+        next: (res) => {
+          this.loadingModels.set(false);
+          const list = res.data?.models ?? [];
+          this.models.set(list);
+          if (!list.length) this.modelsError.set('El proveedor no devolvió modelos disponibles.');
+        },
+        error: (err) => {
+          this.loadingModels.set(false);
+          this.models.set([]);
+          this.modelsError.set(
+            err?.error?.message || 'No se pudo obtener la lista de modelos del proveedor.',
+          );
+        },
+      });
   }
 
   save(): void {
@@ -200,24 +227,24 @@ export class AiSettingsComponent implements OnInit {
       baseUrl: this.baseUrl.trim(),
       apiKey: this.apiKey ? this.apiKey : null,
       model: this.model.trim(),
-      isEnabled: this.isEnabled
+      isEnabled: this.isEnabled,
     };
 
     this.saving.set(true);
     this.aiConfigService.save(payload).subscribe({
-      next: res => {
+      next: (res) => {
         this.apply(res.data);
         this.apiKey = '';
         this.saving.set(false);
         this.feedback.set({ kind: 'ok', message: res.message || 'Configuración de IA guardada.' });
       },
-      error: err => {
+      error: (err) => {
         this.saving.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo guardar la configuración.'
+          message: err?.error?.message || 'No se pudo guardar la configuración.',
         });
-      }
+      },
     });
   }
 
@@ -233,7 +260,7 @@ export class AiSettingsComponent implements OnInit {
 
     this.testing.set(true);
     this.aiConfigService.test(prompt).subscribe({
-      next: res => {
+      next: (res) => {
         this.testing.set(false);
         if (res.data?.success === false || !res.data?.reply) {
           this.testError.set(res.data?.message || 'El proveedor no devolvió respuesta.');
@@ -241,13 +268,17 @@ export class AiSettingsComponent implements OnInit {
         }
         this.reply.set(res.data.reply);
         this.testedAt.set(
-          new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          new Date().toLocaleTimeString('es-ES', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          }),
         );
       },
-      error: err => {
+      error: (err) => {
         this.testing.set(false);
         this.testError.set(err?.error?.message || 'No se pudo consultar el proveedor de IA.');
-      }
+      },
     });
   }
 
@@ -268,13 +299,13 @@ export class AiSettingsComponent implements OnInit {
         this.apply(null);
         this.feedback.set({ kind: 'ok', message: 'Configuración de IA eliminada.' });
       },
-      error: err => {
+      error: (err) => {
         this.deleting.set(false);
         this.feedback.set({
           kind: 'error',
-          message: err?.error?.message || 'No se pudo eliminar la configuración.'
+          message: err?.error?.message || 'No se pudo eliminar la configuración.',
         });
-      }
+      },
     });
   }
 

@@ -1,8 +1,25 @@
-import { Component, inject, signal, OnInit, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  OnInit,
+  Input,
+  Output,
+  EventEmitter,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import { faGlobe, faFloppyDisk, faXmark, faCircleExclamation, faImage, faUpload, faTrash } from '@fortawesome/free-solid-svg-icons';
+import {
+  faGlobe,
+  faFloppyDisk,
+  faXmark,
+  faCircleExclamation,
+  faImage,
+  faUpload,
+  faTrash,
+} from '@fortawesome/free-solid-svg-icons';
 import { DomainService } from '../../../core/services/domain.service';
 
 @Component({
@@ -10,7 +27,8 @@ import { DomainService } from '../../../core/services/domain.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink, FontAwesomeModule],
   templateUrl: './domain-form.component.html',
-  styleUrl: './domain-form.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './domain-form.component.scss',
 })
 export class DomainFormComponent implements OnInit {
   @Input() asModal = false;
@@ -43,7 +61,7 @@ export class DomainFormComponent implements OnInit {
     'image/jpeg',
     'image/webp',
     'image/gif',
-    'image/svg+xml'
+    'image/svg+xml',
   ];
 
   form = this.fb.group({
@@ -51,7 +69,7 @@ export class DomainFormComponent implements OnInit {
     code: ['', Validators.required],
     description: [''],
     emailDomain: ['', Validators.required],
-    logoUrl: ['']
+    logoUrl: [''],
   });
 
   ngOnInit(): void {
@@ -70,7 +88,7 @@ export class DomainFormComponent implements OnInit {
           this.form.patchValue(res.data);
           this.logoPreview.set(res.data.logoUrl ?? '');
         }
-      }
+      },
     });
   }
 
@@ -116,20 +134,28 @@ export class DomainFormComponent implements OnInit {
     this.error.set('');
 
     const data = this.form.value as any;
-    const req = this.isEdit() && this.domainId()
-      ? this.domainService.update(this.domainId()!, data)
-      : this.domainService.create(data);
+    const req =
+      this.isEdit() && this.domainId()
+        ? this.domainService.update(this.domainId()!, data)
+        : this.domainService.create(data);
 
     req.subscribe({
       next: (res) => {
         this.saving.set(false);
         if (res.success) {
-          if (this.asModal) { this.modalClose.emit(true); }
-          else { this.router.navigate(['/domains']); }
+          if (this.asModal) {
+            this.modalClose.emit(true);
+          } else {
+            this.router.navigate(['/domains']);
+          }
+        } else {
+          this.error.set(res.message || 'Failed');
         }
-        else { this.error.set(res.message || 'Failed'); }
       },
-      error: (err) => { this.saving.set(false); this.error.set(err.error?.message || 'Error'); }
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(err.error?.message || 'Error');
+      },
     });
   }
 }

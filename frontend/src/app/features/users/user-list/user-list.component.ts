@@ -1,4 +1,11 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -16,7 +23,7 @@ import {
   faChevronLeft,
   faChevronRight,
   faXmark,
-  faTriangleExclamation
+  faTriangleExclamation,
 } from '@fortawesome/free-solid-svg-icons';
 import { forkJoin } from 'rxjs';
 import { UserService, User } from '../../../core/services/user.service';
@@ -30,7 +37,8 @@ type UserState = 'activo' | 'pendiente' | 'inactivo';
   standalone: true,
   imports: [RouterLink, FontAwesomeModule, UserFormComponent],
   templateUrl: './user-list.component.html',
-  styleUrl: './user-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './user-list.component.scss',
 })
 export class UserListComponent implements OnInit {
   private userService = inject(UserService);
@@ -71,22 +79,22 @@ export class UserListComponent implements OnInit {
   readonly typeOptions = [
     { code: 'SUPERADMIN', name: 'Super Administrador' },
     { code: 'ADMIN', name: 'Administrador' },
-    { code: 'USER', name: 'Usuario' }
+    { code: 'USER', name: 'Usuario' },
   ];
 
   readonly stateOptions = [
     { value: 'activo', label: 'Activo' },
     { value: 'pendiente', label: 'Pendiente' },
-    { value: 'inactivo', label: 'Inactivo' }
+    { value: 'inactivo', label: 'Inactivo' },
   ];
 
   stats = computed(() => {
     const list = this.allUsers();
     return {
       total: list.length,
-      active: list.filter(u => u.isActive && u.isConfirmed).length,
-      pending: list.filter(u => u.isActive && !u.isConfirmed).length,
-      inactive: list.filter(u => !u.isActive).length
+      active: list.filter((u) => u.isActive && u.isConfirmed).length,
+      pending: list.filter((u) => u.isActive && !u.isConfirmed).length,
+      inactive: list.filter((u) => !u.isActive).length,
     };
   });
 
@@ -96,10 +104,14 @@ export class UserListComponent implements OnInit {
     const state = this.stateFilter();
     const applicationId = this.applicationFilter();
 
-    return this.allUsers().filter(u => {
+    return this.allUsers().filter((u) => {
       if (type && u.userTypeCode !== type) return false;
       if (state && this.userState(u) !== state) return false;
-      if (applicationId && !(u.applications ?? []).some(a => String(a.applicationId) === applicationId)) return false;
+      if (
+        applicationId &&
+        !(u.applications ?? []).some((a) => String(a.applicationId) === applicationId)
+      )
+        return false;
       if (term) {
         const hay = `${u.firstName} ${u.lastName} ${u.email} ${u.userName}`.toLowerCase();
         if (!hay.includes(term)) return false;
@@ -119,7 +131,7 @@ export class UserListComponent implements OnInit {
 
   allSelected = computed(() => {
     const page = this.pagedUsers();
-    return page.length > 0 && page.every(u => this.selectedIds().has(u.id));
+    return page.length > 0 && page.every((u) => this.selectedIds().has(u.id));
   });
 
   ngOnInit(): void {
@@ -129,7 +141,9 @@ export class UserListComponent implements OnInit {
 
   loadApplications(): void {
     this.appService.getAll().subscribe({
-      next: (res) => { if (res.success) this.allApplications.set(res.data || []); }
+      next: (res) => {
+        if (res.success) this.allApplications.set(res.data || []);
+      },
     });
   }
 
@@ -176,10 +190,10 @@ export class UserListComponent implements OnInit {
             this.allUsers.set(list);
             this.loading.set(false);
           },
-          error: () => this.loading.set(false)
+          error: () => this.loading.set(false),
         });
       },
-      error: () => this.loading.set(false)
+      error: () => this.loading.set(false),
     });
   }
 
@@ -277,7 +291,7 @@ export class UserListComponent implements OnInit {
       : this.userService.enable(user.id);
 
     action.subscribe({
-      next: () => this.loadUsers()
+      next: () => this.loadUsers(),
     });
   }
 
@@ -303,23 +317,23 @@ export class UserListComponent implements OnInit {
       error: () => {
         this.deleting.set(false);
         this.closeConfirm();
-      }
+      },
     });
   }
 
   exportCsv(): void {
     const rows = this.filtered();
     const header = ['Nombre', 'Email', 'Usuario', 'Tipo', 'Estado', 'Último acceso'];
-    const data = rows.map(u => [
+    const data = rows.map((u) => [
       `${u.firstName} ${u.lastName}`,
       u.email,
       u.userName,
       u.userTypeName,
       this.stateLabel(u),
-      u.lastLoginDate ? this.formatLastLogin(u.lastLoginDate) : ''
+      u.lastLoginDate ? this.formatLastLogin(u.lastLoginDate) : '',
     ]);
     const csv = [header, ...data]
-      .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
       .join('\n');
     const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);

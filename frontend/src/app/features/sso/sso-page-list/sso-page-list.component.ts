@@ -1,11 +1,7 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import {
-  faArrowLeft,
-  faFileLines,
-  faLayerGroup
-} from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faFileLines, faLayerGroup } from '@fortawesome/free-solid-svg-icons';
 import { DomainService, Domain } from '../../../core/services/domain.service';
 import { SsoService, SsoPage } from '../../../core/services/sso.service';
 
@@ -14,7 +10,8 @@ import { SsoService, SsoPage } from '../../../core/services/sso.service';
   standalone: true,
   imports: [RouterLink, FontAwesomeModule],
   templateUrl: './sso-page-list.component.html',
-  styleUrl: './sso-page-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './sso-page-list.component.scss',
 })
 export class SsoPageListComponent implements OnInit {
   private domainService = inject(DomainService);
@@ -39,12 +36,13 @@ export class SsoPageListComponent implements OnInit {
         if (res.success && res.data) {
           this.domains.set(res.data);
           if (this.domains().length > 0) {
-            const target = this.domains().find(d => d.id === requestedDomainId) ?? this.domains()[0];
+            const target =
+              this.domains().find((d) => d.id === requestedDomainId) ?? this.domains()[0];
             this.selectedDomainId.set(target.id);
             this.loadPages();
           }
         }
-      }
+      },
     });
 
     this.ssoService.getPortalUrl().subscribe({
@@ -52,7 +50,7 @@ export class SsoPageListComponent implements OnInit {
         if (res.success && res.data?.portalBaseUrl) {
           this.portalUrl.set(res.data.portalBaseUrl);
         }
-      }
+      },
     });
   }
 
@@ -84,12 +82,12 @@ export class SsoPageListComponent implements OnInit {
       error: () => {
         this.loading.set(false);
         this.pages.set([]);
-      }
+      },
     });
   }
 
   selectedDomainName(): string {
-    const d = this.domains().find(x => x.id === this.selectedDomainId());
+    const d = this.domains().find((x) => x.id === this.selectedDomainId());
     return d ? d.name : '';
   }
 }

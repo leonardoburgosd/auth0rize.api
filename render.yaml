@@ -116,10 +116,10 @@ services:
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
     staticPublishPath: ./dist/auth0rize.dashboard/browser
     envVars:
-      # pnpm 11.20.0 requires Node >= 22.13, and Angular 21 supports
-      # ^20.19, ^22.13 or >=24. Pin a 22 LTS that satisfies both.
+      # Angular 22 (CLI 22.3.1) requires ^22.22.3, ^24.15.0 or >=26. pnpm 11.20.0
+      # requires Node >= 22.13. Pin the latest 22 LTS that satisfies both.
       - key: NODE_VERSION
-        value: 22.14.0
+        value: 22.24.0
     routes:
       - type: rewrite
         source: /*

@@ -63,7 +63,7 @@ try
     };
     // Render corre detrás de un proxy con IP dinámica; confiamos en los headers
     // reenviados para que HTTPS/CORS se resuelvan correctamente.
-    forwardedHeadersOptions.KnownNetworks.Clear();
+    forwardedHeadersOptions.KnownIPNetworks.Clear();
     forwardedHeadersOptions.KnownProxies.Clear();
     app.UseForwardedHeaders(forwardedHeadersOptions);
 

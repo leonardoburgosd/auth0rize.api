@@ -1,4 +1,4 @@
-# Auth0rize Dashboard (Angular 21) served by nginx.
+# Auth0rize Dashboard (Angular 22) served by nginx.
 #
 # Built with the "development" configuration on purpose: it uses
 # src/app/environments/environment.ts, so the dashboard calls the API at

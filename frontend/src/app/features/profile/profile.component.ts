@@ -1,4 +1,11 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import {
+  Component,
+  inject,
+  signal,
+  computed,
+  OnInit,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -15,7 +22,7 @@ import {
   faMobileScreen,
   faTriangleExclamation,
   faKey,
-  faRightLeft
+  faRightLeft,
 } from '@fortawesome/free-solid-svg-icons';
 import { AuthService } from '../../core/services/auth.service';
 import { MfaService } from '../../core/services/mfa.service';
@@ -38,7 +45,8 @@ interface ProfileSnapshot {
   standalone: true,
   imports: [ReactiveFormsModule, FontAwesomeModule, AdminTransferComponent],
   templateUrl: './profile.component.html',
-  styleUrl: './profile.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
   private authService = inject(AuthService);
@@ -99,13 +107,13 @@ export class ProfileComponent implements OnInit {
     lastNamePaterno: ['', Validators.required],
     lastNameMaterno: [''],
     userName: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9._-]+$/)]],
-    email: ['', [Validators.required, Validators.email]]
+    email: ['', [Validators.required, Validators.email]],
   });
 
   passwordForm = this.fb.group({
     currentPassword: ['', Validators.required],
     newPassword: ['', [Validators.required, Validators.minLength(8)]],
-    confirmPassword: ['', Validators.required]
+    confirmPassword: ['', Validators.required],
   });
 
   ngOnInit(): void {
@@ -159,10 +167,14 @@ export class ProfileComponent implements OnInit {
     const byCode: Record<string, string> = {
       SUPERADMIN: 'Super Administrador',
       ADMIN: 'Administrador',
-      USER: 'Usuario'
+      USER: 'Usuario',
     };
     if (p?.userTypeCode && byCode[p.userTypeCode]) return byCode[p.userTypeCode];
-    const byId: Record<number, string> = { 1: 'Super Administrador', 2: 'Administrador', 3: 'Usuario' };
+    const byId: Record<number, string> = {
+      1: 'Super Administrador',
+      2: 'Administrador',
+      3: 'Usuario',
+    };
     if (p && byId[p.userTypeId]) return byId[p.userTypeId];
     return 'Usuario';
   });
@@ -191,7 +203,7 @@ export class ProfileComponent implements OnInit {
       error: () => {
         this.loading.set(false);
         this.patchFormFromAuth();
-      }
+      },
     });
   }
 
@@ -202,11 +214,16 @@ export class ProfileComponent implements OnInit {
       firstName: u.firstName,
       lastName: u.lastName,
       userName: u.userName,
-      email: u.email
+      email: u.email,
     });
   }
 
-  private patchForm(data: { firstName: string; lastName: string; userName: string; email: string }): void {
+  private patchForm(data: {
+    firstName: string;
+    lastName: string;
+    userName: string;
+    email: string;
+  }): void {
     const parts = (data.lastName || '').split(' ');
     const paterno = parts[0] || '';
     const materno = parts.slice(1).join(' ');
@@ -215,7 +232,7 @@ export class ProfileComponent implements OnInit {
       lastNamePaterno: paterno,
       lastNameMaterno: materno,
       userName: data.userName || '',
-      email: data.email || ''
+      email: data.email || '',
     });
     const v = this.profileForm.value;
     this.snapshot = {
@@ -223,7 +240,7 @@ export class ProfileComponent implements OnInit {
       lastNamePaterno: v.lastNamePaterno || '',
       lastNameMaterno: v.lastNameMaterno || '',
       userName: v.userName || '',
-      email: v.email || ''
+      email: v.email || '',
     };
   }
 
@@ -245,7 +262,7 @@ export class ProfileComponent implements OnInit {
 
     const v = this.profileForm.value;
     const lastName = [v.lastNamePaterno, v.lastNameMaterno]
-      .map(s => (s || '').trim())
+      .map((s) => (s || '').trim())
       .filter(Boolean)
       .join(' ');
 
@@ -254,7 +271,7 @@ export class ProfileComponent implements OnInit {
       userName: v.userName!,
       firstName: v.firstName!,
       lastName,
-      isActive: this.profileUser()?.isActive ?? true
+      isActive: this.profileUser()?.isActive ?? true,
     };
 
     this.saving.set(true);
@@ -270,24 +287,24 @@ export class ProfileComponent implements OnInit {
             firstName: data.firstName,
             lastName: data.lastName,
             userName: data.userName,
-            email: data.email
+            email: data.email,
           });
-          this.profileUser.update(p => (p ? { ...p, ...data } : p));
+          this.profileUser.update((p) => (p ? { ...p, ...data } : p));
           this.snapshot = {
             firstName: v.firstName!,
             lastNamePaterno: v.lastNamePaterno!,
             lastNameMaterno: v.lastNameMaterno || '',
             userName: v.userName!,
-            email: v.email!
+            email: v.email!,
           };
         } else {
           this.saveError.set(res.message || 'No se pudieron guardar los cambios.');
         }
       },
-      error: err => {
+      error: (err) => {
         this.saving.set(false);
         this.saveError.set(this.apiError(err, 'No se pudieron guardar los cambios.'));
-      }
+      },
     });
   }
 
@@ -317,7 +334,7 @@ export class ProfileComponent implements OnInit {
     const u = this.user();
     if (!u) return;
     this.mfaService.getStatus(u.userId).subscribe({
-      next: res => {
+      next: (res) => {
         if (res.success && res.data) {
           this.mfaEnabled.set(!!(res.data.isEnabled && res.data.isVerified));
           this.userMfaId.set(res.data.id || 0);
@@ -328,7 +345,7 @@ export class ProfileComponent implements OnInit {
             this.disableOpen.set(false);
           }
         }
-      }
+      },
     });
   }
 
@@ -367,7 +384,7 @@ export class ProfileComponent implements OnInit {
     this.mfaError.set(false);
     this.mfaWorking.set(true);
     this.mfaService.setup({ userId: u.userId, mfaType: 'TOTP' }).subscribe({
-      next: res => {
+      next: (res) => {
         this.mfaWorking.set(false);
         if (res.success && res.data) {
           this.userMfaId.set(res.data.userMfaId || 0);
@@ -375,22 +392,24 @@ export class ProfileComponent implements OnInit {
           this.qrImage.set('');
           if (res.data.qrCodeUri) {
             QRCode.toDataURL(res.data.qrCodeUri, { width: 180, margin: 1 })
-              .then(url => this.qrImage.set(url))
+              .then((url) => this.qrImage.set(url))
               .catch(() => this.qrImage.set(''));
           }
           this.mfaCode.set('');
           this.showQr.set(true);
-          this.mfaMessage.set('Escanea el código QR con tu app de autenticación y escribe el código para confirmar.');
+          this.mfaMessage.set(
+            'Escanea el código QR con tu app de autenticación y escribe el código para confirmar.',
+          );
         } else {
           this.mfaError.set(true);
           this.mfaMessage.set(res.message || 'No se pudo iniciar la configuración de 2FA.');
         }
       },
-      error: err => {
+      error: (err) => {
         this.mfaWorking.set(false);
         this.mfaError.set(true);
         this.mfaMessage.set(this.apiError(err, 'No se pudo iniciar la configuración de 2FA.'));
-      }
+      },
     });
   }
 
@@ -413,7 +432,7 @@ export class ProfileComponent implements OnInit {
     }
     this.mfaWorking.set(true);
     this.mfaService.confirm({ userId: u.userId, userMfaId: this.userMfaId(), code }).subscribe({
-      next: res => {
+      next: (res) => {
         this.mfaWorking.set(false);
         if (res.success) {
           this.mfaEnabled.set(true);
@@ -426,11 +445,11 @@ export class ProfileComponent implements OnInit {
           this.mfaMessage.set(res.message || 'El código no es válido.');
         }
       },
-      error: err => {
+      error: (err) => {
         this.mfaWorking.set(false);
         this.mfaError.set(true);
         this.mfaMessage.set(this.apiError(err, 'El código no es válido.'));
-      }
+      },
     });
   }
 
@@ -458,25 +477,27 @@ export class ProfileComponent implements OnInit {
     }
     this.mfaWorking.set(true);
     this.disableError.set('');
-    this.mfaService.disable({ userId: u.userId, userMfaId: this.userMfaId(), password, code }).subscribe({
-      next: res => {
-        this.mfaWorking.set(false);
-        if (res.success) {
-          this.mfaEnabled.set(false);
-          this.disableOpen.set(false);
-          this.disablePassword.set('');
-          this.disableCode.set('');
-          this.mfaError.set(false);
-          this.mfaMessage.set('La autenticación de doble factor se deshabilitó.');
-        } else {
-          this.disableError.set(res.message || 'No se pudo deshabilitar 2FA.');
-        }
-      },
-      error: err => {
-        this.mfaWorking.set(false);
-        this.disableError.set(this.apiError(err, 'No se pudo deshabilitar 2FA.'));
-      }
-    });
+    this.mfaService
+      .disable({ userId: u.userId, userMfaId: this.userMfaId(), password, code })
+      .subscribe({
+        next: (res) => {
+          this.mfaWorking.set(false);
+          if (res.success) {
+            this.mfaEnabled.set(false);
+            this.disableOpen.set(false);
+            this.disablePassword.set('');
+            this.disableCode.set('');
+            this.mfaError.set(false);
+            this.mfaMessage.set('La autenticación de doble factor se deshabilitó.');
+          } else {
+            this.disableError.set(res.message || 'No se pudo deshabilitar 2FA.');
+          }
+        },
+        error: (err) => {
+          this.mfaWorking.set(false);
+          this.disableError.set(this.apiError(err, 'No se pudo deshabilitar 2FA.'));
+        },
+      });
   }
 
   changePassword(): void {
@@ -499,10 +520,10 @@ export class ProfileComponent implements OnInit {
       .changePassword({
         currentPassword: currentPassword!,
         newPassword: newPassword!,
-        confirmPassword: confirmPassword!
+        confirmPassword: confirmPassword!,
       })
       .subscribe({
-        next: res => {
+        next: (res) => {
           this.changingPassword.set(false);
           if (res.success) {
             this.passwordError.set(false);
@@ -513,11 +534,11 @@ export class ProfileComponent implements OnInit {
             this.passwordMessage.set(res.message || 'No se pudo cambiar la contraseña.');
           }
         },
-        error: err => {
+        error: (err) => {
           this.changingPassword.set(false);
           this.passwordError.set(true);
           this.passwordMessage.set(this.apiError(err, 'No se pudo cambiar la contraseña.'));
-        }
+        },
       });
   }
 

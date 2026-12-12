@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -12,7 +12,7 @@ import {
   faCircleExclamation,
   faXmark,
   faTriangleExclamation,
-  faFileLines
+  faFileLines,
 } from '@fortawesome/free-solid-svg-icons';
 import { DomainService, Domain } from '../../../core/services/domain.service';
 import { DomainFormComponent } from '../domain-form/domain-form.component';
@@ -22,7 +22,8 @@ import { DomainFormComponent } from '../domain-form/domain-form.component';
   standalone: true,
   imports: [RouterLink, FontAwesomeModule, DomainFormComponent],
   templateUrl: './domain-list.component.html',
-  styleUrl: './domain-list.component.scss'
+  changeDetection: ChangeDetectionStrategy.Eager,
+  styleUrl: './domain-list.component.scss',
 })
 export class DomainListComponent implements OnInit {
   private domainService = inject(DomainService);
@@ -73,17 +74,19 @@ export class DomainListComponent implements OnInit {
 
   load(): void {
     this.loading.set(true);
-    this.domainService.getPaged(this.currentPage(), this.pageSize(), this.search() || undefined).subscribe({
-      next: (res) => {
-        this.loading.set(false);
-        if (res.success && res.data) {
-          this.domains.set(res.data.items || []);
-          this.totalCount.set(res.data.totalCount || 0);
-          this.totalPages.set(Math.ceil((res.data.totalCount || 0) / this.pageSize()));
-        }
-      },
-      error: () => this.loading.set(false)
-    });
+    this.domainService
+      .getPaged(this.currentPage(), this.pageSize(), this.search() || undefined)
+      .subscribe({
+        next: (res) => {
+          this.loading.set(false);
+          if (res.success && res.data) {
+            this.domains.set(res.data.items || []);
+            this.totalCount.set(res.data.totalCount || 0);
+            this.totalPages.set(Math.ceil((res.data.totalCount || 0) / this.pageSize()));
+          }
+        },
+        error: () => this.loading.set(false),
+      });
   }
 
   onSearch(term: string): void {
@@ -93,11 +96,17 @@ export class DomainListComponent implements OnInit {
   }
 
   prevPage(): void {
-    if (this.currentPage() > 1) { this.currentPage.set(this.currentPage() - 1); this.load(); }
+    if (this.currentPage() > 1) {
+      this.currentPage.set(this.currentPage() - 1);
+      this.load();
+    }
   }
 
   nextPage(): void {
-    if (this.currentPage() < this.totalPages()) { this.currentPage.set(this.currentPage() + 1); this.load(); }
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.set(this.currentPage() + 1);
+      this.load();
+    }
   }
 
   openDelete(d: Domain): void {
@@ -122,7 +131,7 @@ export class DomainListComponent implements OnInit {
       error: () => {
         this.deleting.set(false);
         this.closeConfirm();
-      }
+      },
     });
   }
 }
