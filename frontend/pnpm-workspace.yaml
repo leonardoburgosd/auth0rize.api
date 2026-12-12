@@ -16,6 +16,10 @@ overrides:
   # incompleto GHSA-hp5p-9wvv-f553 (14.0.6 y 14.0.7 siguen afectados con
   # windowsPathsNoEscape). Viene por @angular/cli -> pacote -> cacache y
   # @npmcli/package-json. Afecta a <=14.0.5, se fuerza 14.0.9.
+  # Tambien cubre GHSA-qxr8-q827-836c / CVE-2026-137196 (los patrones de
+  # ignore no reciben braceExpandMax y usan el limite por defecto de minimatch,
+  # asi que amplifican globParts y gastan CPU en secondPhasePreProcess).
+  # Afecta a >=13.0.5 <=14.0.5 y se corrige en 14.0.6.
   glob: ^14.0.9
   # GHSA-g3hv-75wg-m249 / CVE-2026-118764 (amplificacion de globParts en
   # firstPhasePreProcess con optimizationLevel >= 2: un patron corto puede
