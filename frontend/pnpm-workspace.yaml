@@ -21,6 +21,12 @@ overrides:
   # asi que amplifican globParts y gastan CPU en secondPhasePreProcess).
   # Afecta a >=13.0.5 <=14.0.5 y se corrige en 14.0.6.
   glob: ^14.0.9
+  # GHSA-4x64-245j-54h4 / CVE-2026-141401 (css-what acepta y vuelve a emitir
+  # delimitadores estructurales de CSS en los selectores: stringify() quita
+  # escapes necesarios y el CSS generado puede cambiar reglas fuera del
+  # selector previsto). Afecta a >=3.0.0 <8.1.0; viene por @angular/build ->
+  # beasties -> css-what y css-select -> css-what, asi que se fuerza 8.1.0.
+  css-what: ^8.1.0
   # GHSA-g3hv-75wg-m249 / CVE-2026-118764 (amplificacion de globParts en
   # firstPhasePreProcess con optimizationLevel >= 2: un patron corto puede
   # generar entradas extra y luego comparaciones cuadraticas, gastando CPU y
