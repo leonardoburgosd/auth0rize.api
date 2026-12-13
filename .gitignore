@@ -109,3 +109,6 @@ $RECYCLE.BIN/
 *.sqlite3
 
 .freebuff
+
+# ---------- Documento personal (fuera del historial) ----------
+/13ReglasOroParaElPropositoProyecto.txt
