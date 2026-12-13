@@ -123,3 +123,6 @@ project.nuget.cache
 *.csproj.nuget.g.targets
 
 .sonarqube
+
+# ---------- Documento personal (fuera del historial) ----------
+/13ReglasOroParaElPropositoProyecto.txt
